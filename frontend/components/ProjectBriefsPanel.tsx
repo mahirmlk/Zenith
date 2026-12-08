@@ -175,7 +175,7 @@ export default function ProjectBriefsPanel({
         {canWrite && <button type="button" onClick={beginNewBrief} className="rounded-lg bg-ink-900 px-3 py-2 text-xs font-semibold text-white hover:bg-ink-800">New brief</button>}
       </div>
 
-      {briefsQuery.isError && <p role="alert" className="mt-4 text-sm text-red-700">Could not load project briefs.</p>}
+      {briefsQuery.isError && <p role="alert" className="mt-4 text-sm text-neutral-700">Could not load project briefs.</p>}
       {briefsQuery.isLoading && <p role="status" className="mt-4 text-sm text-zenith-muted">Loading briefs…</p>}
       {!briefsQuery.isLoading && !briefsQuery.isError && briefs.length === 0 && <p className="mt-4 text-sm text-zenith-muted">No project briefs yet.</p>}
 
@@ -199,7 +199,7 @@ export default function ProjectBriefsPanel({
       {selectedBriefId && (
         <div className="mt-5 border-t border-zenith-border pt-4">
           {versionsQuery.isLoading && <p role="status" className="text-sm text-zenith-muted">Loading brief history…</p>}
-          {versionsQuery.isError && <p role="alert" className="text-sm text-red-700">Could not load brief history.</p>}
+          {versionsQuery.isError && <p role="alert" className="text-sm text-neutral-700">Could not load brief history.</p>}
           {selectedBrief && canWrite && latestVersion && !drafting && (
             <button type="button" onClick={() => beginAppendVersion(selectedBrief, latestVersion)} className="mb-4 rounded-lg border border-ink-900 px-3 py-2 text-xs font-semibold text-ink-900 hover:bg-ink-900 hover:text-white">Create next version</button>
           )}
@@ -250,12 +250,12 @@ export default function ProjectBriefsPanel({
                     <p className="text-[10px] font-medium text-ink-900">{labelForSource(source)}</p>
                     <p className="mt-1 line-clamp-2 text-xs text-zenith-muted">“{source.quote}”</p>
                   </div>
-                  <button type="button" onClick={() => onRemoveSource(index)} aria-label={`Remove ${labelForSource(source)} citation`} className="shrink-0 text-xs text-red-700 underline">Remove</button>
+                  <button type="button" onClick={() => onRemoveSource(index)} aria-label={`Remove ${labelForSource(source)} citation`} className="shrink-0 text-xs text-neutral-700 underline">Remove</button>
                 </li>
               ))}
             </ul>
           </div>
-          {mutationError && <p role="alert" className="text-sm text-red-700">{mutationError instanceof ProjectBriefApiError && mutationError.status === 409 ? 'Another collaborator saved a newer version. The latest history has been refreshed; review it before trying again.' : mutationError instanceof Error ? mutationError.message : 'Could not save the brief.'}</p>}
+          {mutationError && <p role="alert" className="text-sm text-neutral-700">{mutationError instanceof ProjectBriefApiError && mutationError.status === 409 ? 'Another collaborator saved a newer version. The latest history has been refreshed; review it before trying again.' : mutationError instanceof Error ? mutationError.message : 'Could not save the brief.'}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={createMutation.isPending || appendMutation.isPending || !content.trim() || (!appendToBriefId && !title.trim())} className="rounded-lg bg-ink-900 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
               {createMutation.isPending || appendMutation.isPending ? 'Saving…' : appendToBriefId ? 'Save new version' : 'Create brief'}

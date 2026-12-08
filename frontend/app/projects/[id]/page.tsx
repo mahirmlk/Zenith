@@ -691,7 +691,7 @@ export default function ProjectWorkspacePage() {
 
   if (projectQuery.isLoading) {
     return (
-      <main className="mx-auto max-w-5xl px-4 py-10 pt-28 sm:px-6">
+      <main className="page-shell max-w-5xl">
         <p role="status" className="text-sm text-zenith-muted">Loading project…</p>
       </main>
     );
@@ -699,11 +699,11 @@ export default function ProjectWorkspacePage() {
 
   if (projectQuery.isError || !projectQuery.data) {
     return (
-      <main className="mx-auto max-w-5xl px-4 py-10 pt-28 sm:px-6">
+      <main className="page-shell max-w-5xl">
         <Link href="/projects" className="text-sm font-medium text-zenith-secondary hover:underline">← Projects</Link>
-        <section className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-5" role="alert">
+        <section className="mt-6 rounded-2xl border border-neutral-200 bg-neutral-50 p-5" role="alert">
           <h1 className="font-serif text-xl text-ink-900">Project unavailable</h1>
-          <p className="mt-2 text-sm text-red-800">{projectQuery.error instanceof Error ? projectQuery.error.message : 'This project could not be loaded.'}</p>
+          <p className="mt-2 text-sm text-neutral-800">{projectQuery.error instanceof Error ? projectQuery.error.message : 'This project could not be loaded.'}</p>
         </section>
       </main>
     );
@@ -716,12 +716,11 @@ export default function ProjectWorkspacePage() {
   const result = researchResults;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 pt-28 sm:px-6">
+    <main className="page-shell max-w-5xl">
       <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link href="/projects" className="mb-4 inline-flex text-sm font-medium text-zenith-muted hover:text-ink-900">← All projects</Link>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zenith-secondary">Research workspace</p>
-          <h1 className="mt-2 font-serif text-3xl font-normal text-ink-900">{project.title}</h1>
+          <h1 className="page-title text-3xl sm:text-4xl">{project.title}</h1>
           {project.description && <p className="mt-2 max-w-2xl text-sm leading-6 text-zenith-body">{project.description}</p>}
         </div>
         {project.created_at && (
@@ -751,7 +750,7 @@ export default function ProjectWorkspacePage() {
               <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-zenith-secondary">Project research</p>
               <h2 id="research-heading" className="mt-1 font-serif text-xl text-ink-900">Search project sources</h2>
             </div>
-            <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wide text-amber-900">Paper + PDF search</span>
+            <span className="rounded-full border border-neutral-300 bg-neutral-50 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wide text-neutral-900">Paper + PDF search</span>
           </div>
 
           <div className="mb-4 rounded-xl border border-zenith-border bg-zenith-surface/60 p-4 text-sm leading-6 text-zenith-body">
@@ -803,14 +802,14 @@ export default function ProjectWorkspacePage() {
             </div>
           </form>
 
-          {research.isError && <p className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{research.error instanceof Error ? research.error.message : 'Research request failed.'}</p>}
+          {research.isError && <p className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-800" role="alert">{research.error instanceof Error ? research.error.message : 'Research request failed.'}</p>}
 
           {result && (
             <div className="mt-6 border-t border-zenith-border pt-5" aria-live="polite">
               <h3 className="mb-3 font-serif text-lg text-ink-900">Results</h3>
               {isResearchPlanResponse(result) && (
                 <section aria-labelledby="research-plan-preview-heading" className="space-y-4">
-                  <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+                  <div role="status" className="rounded-lg border border-neutral-300 bg-neutral-50 p-3 text-sm text-neutral-950">
                     Preview only. This plan has not run; its limits do not constrain separate research requests.
                   </div>
                   <div>
@@ -838,7 +837,7 @@ export default function ProjectWorkspacePage() {
                       <button type="button" onClick={() => executePlan.mutate({ query: result.query, projectId: result.source_scope === 'project' ? projectId : undefined })} disabled={executePlan.isPending || Boolean(executionRunId)} className="rounded-xl bg-ink-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-50">
                         {executePlan.isPending ? 'Starting…' : executionRunId ? 'Plan started' : 'Execute plan'}
                       </button>
-                      {executePlan.isError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{executePlan.error instanceof Error ? executePlan.error.message : 'Could not start plan execution.'}</p>}
+                      {executePlan.isError && <p role="alert" className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-800">{executePlan.error instanceof Error ? executePlan.error.message : 'Could not start plan execution.'}</p>}
                       {executionRunId && <ResearchPlanExecutionPanel runId={executionRunId} />}
                     </div>
                   )}
@@ -913,7 +912,7 @@ export default function ProjectWorkspacePage() {
                       {canWrite && <button type="button" onClick={() => beginAnnotation({ source_type: 'pdf_page', document_id: item.document_id, page_number: item.page_number, start_offset: item.start_offset, end_offset: item.end_offset, quote: item.sentence }, `${item.filename} · page ${item.page_number}`)} className="mt-3 rounded-lg border border-zenith-border px-3 py-1.5 text-xs font-medium text-zenith-secondary hover:border-zenith-secondary" aria-label={`Annotate quote from ${item.filename} page ${item.page_number}`}>Annotate quote</button>}
                     </article>
                   ))}
-                  {result.abstained && <p className="text-sm text-amber-900">{result.confidence_explanation}</p>}
+                  {result.abstained && <p className="text-sm text-neutral-900">{result.confidence_explanation}</p>}
                   {!result.abstained && <p className="text-xs text-zenith-muted">Extractive evidence only. Citation IDs: {result.citation_ids?.join(', ') || 'none'}.</p>}
                 </div>
               )}
@@ -1025,15 +1024,15 @@ export default function ProjectWorkspacePage() {
                 <option value="editor">Editor</option>
               </select>
               <p className="text-xs text-zenith-muted">Adds an existing Zenith account by its user UUID.</p>
-              {addMember.isError && <p role="alert" className="text-xs text-red-700">{addMember.error instanceof Error ? addMember.error.message : 'Could not add member.'}</p>}
+              {addMember.isError && <p role="alert" className="text-xs text-neutral-700">{addMember.error instanceof Error ? addMember.error.message : 'Could not add member.'}</p>}
               <button type="submit" disabled={!memberId.trim() || addMember.isPending} className="w-full rounded-xl border border-ink-900 px-4 py-2.5 text-xs font-semibold text-ink-900 hover:bg-ink-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
                 {addMember.isPending ? 'Adding…' : 'Add or update member'}
               </button>
             </form>
             <div className="mt-5 border-t border-zenith-border pt-4">
               {membersQuery.isLoading && <p role="status" className="text-sm text-zenith-muted">Loading members…</p>}
-              {membersQuery.isError && <p role="alert" className="text-sm text-red-700">Could not load project members.</p>}
-              {removeMember.isError && <p role="alert" className="text-sm text-red-700">Could not remove this member.</p>}
+              {membersQuery.isError && <p role="alert" className="text-sm text-neutral-700">Could not load project members.</p>}
+              {removeMember.isError && <p role="alert" className="text-sm text-neutral-700">Could not remove this member.</p>}
               {!membersQuery.isLoading && !membersQuery.isError && (membersQuery.data ?? []).length === 0 && <p className="text-sm text-zenith-muted">No members have been added yet.</p>}
               <ul className="space-y-2">
                 {(membersQuery.data ?? []).map((member) => (
@@ -1042,7 +1041,7 @@ export default function ProjectWorkspacePage() {
                       <p className="truncate font-mono text-xs text-ink-900">{member.user_id}</p>
                       <p className="mt-1 text-xs capitalize text-zenith-muted">{member.role}</p>
                     </div>
-                    <button type="button" onClick={() => removeMember.mutate(member.user_id)} disabled={removeMember.isPending} className="shrink-0 text-xs font-medium text-red-700 underline decoration-red-300 underline-offset-2 disabled:opacity-50" aria-label={`Remove member ${member.user_id}`}>Remove</button>
+                    <button type="button" onClick={() => removeMember.mutate(member.user_id)} disabled={removeMember.isPending} className="shrink-0 text-xs font-medium text-neutral-700 underline decoration-neutral-300 underline-offset-2 disabled:opacity-50" aria-label={`Remove member ${member.user_id}`}>Remove</button>
                   </li>
                 ))}
               </ul>
@@ -1061,16 +1060,16 @@ export default function ProjectWorkspacePage() {
                   <option value="viewer">Viewer</option>
                   <option value="editor">Editor</option>
                 </select>
-                {createInvitation.isError && <p role="alert" className="text-xs text-red-700">{createInvitation.error instanceof Error ? createInvitation.error.message : 'Could not send invitation.'}</p>}
+                {createInvitation.isError && <p role="alert" className="text-xs text-neutral-700">{createInvitation.error instanceof Error ? createInvitation.error.message : 'Could not send invitation.'}</p>}
                 <button type="submit" disabled={!inviteEmail.trim() || createInvitation.isPending} className="w-full rounded-xl bg-ink-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-50">{createInvitation.isPending ? 'Sending…' : 'Send invitation'}</button>
               </form>
               <div className="mt-4 border-t border-zenith-border pt-4">
                 <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zenith-muted">Invitations</h4>
                 {invitationsQuery.isLoading && <p role="status" className="text-sm text-zenith-muted">Loading invitations…</p>}
-                {invitationsQuery.isError && <p role="alert" className="text-sm text-red-700">Could not load invitations.</p>}
-                {resendInvitation.isError && <p role="alert" className="text-sm text-red-700">Could not resend invitation.</p>}
-                {revokeInvitation.isError && <p role="alert" className="text-sm text-red-700">Could not revoke invitation.</p>}
-                {invitationLinkError && <p role="alert" className="text-sm text-red-700">{invitationLinkError}</p>}
+                {invitationsQuery.isError && <p role="alert" className="text-sm text-neutral-700">Could not load invitations.</p>}
+                {resendInvitation.isError && <p role="alert" className="text-sm text-neutral-700">Could not resend invitation.</p>}
+                {revokeInvitation.isError && <p role="alert" className="text-sm text-neutral-700">Could not revoke invitation.</p>}
+                {invitationLinkError && <p role="alert" className="text-sm text-neutral-700">{invitationLinkError}</p>}
                 {!invitationsQuery.isLoading && !invitationsQuery.isError && (invitationsQuery.data ?? []).length === 0 && <p className="text-sm text-zenith-muted">No email invitations yet.</p>}
                 <ul className="space-y-2">
                   {(invitationsQuery.data ?? []).map((invitation) => (
@@ -1087,7 +1086,7 @@ export default function ProjectWorkspacePage() {
                             <Link href={`/projects/invitations/accept?invitation_id=${encodeURIComponent(invitation.id)}` as Route} target="_blank" rel="noreferrer" className="text-xs font-medium text-zenith-secondary underline" aria-label={`Open invitation link for ${invitation.email}`}>Open link</Link>
                           </>}
                           <button type="button" onClick={() => resendInvitation.mutate(invitation.id)} disabled={resendInvitation.isPending || invitation.status === 'accepted' || invitation.status === 'revoked'} className="text-xs font-medium text-zenith-secondary underline disabled:opacity-50" aria-label={`Resend invitation to ${invitation.email}`}>Resend</button>
-                          <button type="button" onClick={() => revokeInvitation.mutate(invitation.id)} disabled={revokeInvitation.isPending || invitation.status === 'accepted' || invitation.status === 'revoked'} className="text-xs font-medium text-red-700 underline disabled:opacity-50" aria-label={`Revoke invitation to ${invitation.email}`}>Revoke</button>
+                          <button type="button" onClick={() => revokeInvitation.mutate(invitation.id)} disabled={revokeInvitation.isPending || invitation.status === 'accepted' || invitation.status === 'revoked'} className="text-xs font-medium text-neutral-700 underline disabled:opacity-50" aria-label={`Revoke invitation to ${invitation.email}`}>Revoke</button>
                         </div>
                       </div>
                     </li>
@@ -1111,24 +1110,24 @@ export default function ProjectWorkspacePage() {
               {(paperChoicesQuery.data ?? []).filter((paper) => !(sourceQuery.data ?? []).some((source) => source.paper_id === paper.id)).map((paper) => <option key={paper.id} value={paper.id}>{paper.title}</option>)}
             </select>
             <p className="text-xs text-zenith-muted">Search covers paper titles and shows up to 50 matches.</p>
-            {paperChoicesQuery.isError && <p role="alert" className="text-xs text-red-700">Could not load paper choices.</p>}
-            {attachSource.isError && <p role="alert" className="text-xs text-red-700">{attachSource.error instanceof Error ? attachSource.error.message : 'Could not attach paper.'}</p>}
+            {paperChoicesQuery.isError && <p role="alert" className="text-xs text-neutral-700">Could not load paper choices.</p>}
+            {attachSource.isError && <p role="alert" className="text-xs text-neutral-700">{attachSource.error instanceof Error ? attachSource.error.message : 'Could not attach paper.'}</p>}
             <button type="submit" disabled={!paperToAttach || attachSource.isPending} className="w-full rounded-xl border border-ink-900 px-4 py-2.5 text-xs font-semibold text-ink-900 hover:bg-ink-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
               {attachSource.isPending ? 'Adding…' : 'Add paper'}
             </button>
           </form> : <p className="text-sm text-zenith-muted">Only project owners and editors can attach papers.</p>}
           <div className="mt-5 border-t border-zenith-border pt-4">
             {sourceQuery.isLoading && <p role="status" className="text-sm text-zenith-muted">Loading papers…</p>}
-            {sourceQuery.isError && <p role="alert" className="text-sm text-red-700">Could not load attached papers.</p>}
+            {sourceQuery.isError && <p role="alert" className="text-sm text-neutral-700">Could not load attached papers.</p>}
             {!sourceQuery.isLoading && !sourceQuery.isError && (sourceQuery.data ?? []).length === 0 && <p className="text-sm leading-6 text-zenith-muted">No papers attached yet. Add one from your feed to use project-scoped research.</p>}
-            {removeSource.isError && <p role="alert" className="mb-3 text-xs text-red-700">{removeSource.error instanceof Error ? removeSource.error.message : 'Could not remove paper.'}</p>}
+            {removeSource.isError && <p role="alert" className="mb-3 text-xs text-neutral-700">{removeSource.error instanceof Error ? removeSource.error.message : 'Could not remove paper.'}</p>}
             <ul className="space-y-3">
               {(sourceQuery.data ?? []).map((source) => (
                 <li key={source.id} className="rounded-xl border border-zenith-border bg-white p-3">
                   <p className="text-sm font-medium leading-5 text-ink-900">{source.paper?.title ?? source.paper_id}</p>
                   <p className="mt-1 font-mono text-[10px] text-zenith-muted">{source.paper_id}</p>
                   {canWrite && (
-                    <button type="button" onClick={() => removeSource.mutate(source.id)} disabled={removeSource.isPending} className="mt-2 text-xs font-medium text-red-700 underline decoration-red-300 underline-offset-2 hover:text-red-900 disabled:opacity-50" aria-label={`Remove ${source.paper?.title ?? source.paper_id} from project`}>
+                    <button type="button" onClick={() => removeSource.mutate(source.id)} disabled={removeSource.isPending} className="mt-2 text-xs font-medium text-neutral-700 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900 disabled:opacity-50" aria-label={`Remove ${source.paper?.title ?? source.paper_id} from project`}>
                       Remove paper
                     </button>
                   )}
@@ -1148,7 +1147,7 @@ export default function ProjectWorkspacePage() {
               <label htmlFor="project-pdf" className="block text-xs font-semibold uppercase tracking-wide text-zenith-muted">Upload a PDF you have permission to use</label>
               <input ref={pdfInputRef} id="project-pdf" type="file" accept="application/pdf,.pdf" onChange={(event) => setPdfFile(event.target.files?.[0] ?? null)} className="block w-full text-xs text-zenith-body file:mr-3 file:rounded-lg file:border file:border-zenith-border file:bg-white file:px-3 file:py-2 file:text-xs file:font-medium file:text-ink-900" />
               <p className="text-xs leading-5 text-zenith-muted">Maximum 20 MiB and 500 pages. The original PDF is not retained. Scanned pages are OCRed only when local OCR is enabled on the backend; OCR may be less accurate and is limited to five scanned pages per upload.</p>
-              {uploadDocument.isError && <p role="alert" className="text-sm text-red-700">{uploadDocument.error instanceof Error ? uploadDocument.error.message : 'Could not process this PDF.'}</p>}
+              {uploadDocument.isError && <p role="alert" className="text-sm text-neutral-700">{uploadDocument.error instanceof Error ? uploadDocument.error.message : 'Could not process this PDF.'}</p>}
               <button type="submit" disabled={!pdfFile || uploadDocument.isPending} className="w-full rounded-xl border border-ink-900 px-4 py-2.5 text-xs font-semibold text-ink-900 hover:bg-ink-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
                 {uploadDocument.isPending ? 'Extracting pages…' : 'Upload and extract pages'}
               </button>
@@ -1156,7 +1155,7 @@ export default function ProjectWorkspacePage() {
           ) : <p className="text-sm text-zenith-muted">Only project owners and editors can upload documents.</p>}
           <div className="mt-5 border-t border-zenith-border pt-4">
             {documentsQuery.isLoading && <p role="status" className="text-sm text-zenith-muted">Loading documents…</p>}
-            {documentsQuery.isError && <p role="alert" className="text-sm text-red-700">Could not load project documents.</p>}
+            {documentsQuery.isError && <p role="alert" className="text-sm text-neutral-700">Could not load project documents.</p>}
             {!documentsQuery.isLoading && !documentsQuery.isError && (documentsQuery.data ?? []).length === 0 && <p className="text-sm text-zenith-muted">No PDF documents uploaded yet.</p>}
             <ul className="space-y-2">
               {(documentsQuery.data ?? []).map((document) => (
@@ -1171,7 +1170,7 @@ export default function ProjectWorkspacePage() {
             </ul>
           </div>
           {documentPagesQuery.isLoading && <p role="status" className="mt-4 text-sm text-zenith-muted">Loading extracted pages…</p>}
-          {documentPagesQuery.isError && <p role="alert" className="mt-4 text-sm text-red-700">Could not load extracted pages.</p>}
+          {documentPagesQuery.isError && <p role="alert" className="mt-4 text-sm text-neutral-700">Could not load extracted pages.</p>}
           {documentPagesQuery.data && (
             <div className="mt-5 space-y-3 border-t border-zenith-border pt-4" aria-label={`Extracted pages from ${documentPagesQuery.data.filename}`}>
               {documentPagesQuery.data.pages.map((page) => (
@@ -1216,7 +1215,7 @@ export default function ProjectWorkspacePage() {
               className="w-full rounded-xl border border-zenith-border bg-white px-4 py-3 text-sm text-ink-900 placeholder:text-zenith-muted-light focus:border-zenith-secondary focus:outline-none focus:ring-2 focus:ring-zenith-secondary/20"
               required
             />
-            {createNote.isError && <p role="alert" className="text-sm text-red-700">{createNote.error instanceof Error ? createNote.error.message : 'Could not save note.'}</p>}
+            {createNote.isError && <p role="alert" className="text-sm text-neutral-700">{createNote.error instanceof Error ? createNote.error.message : 'Could not save note.'}</p>}
             <button type="submit" disabled={createNote.isPending || !noteDraft.trim()} className="w-full rounded-xl border border-ink-900 px-4 py-2.5 text-xs font-semibold text-ink-900 hover:bg-ink-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
               {createNote.isPending ? 'Saving…' : 'Save note'}
             </button>
@@ -1225,7 +1224,7 @@ export default function ProjectWorkspacePage() {
           <div className="mt-6 border-t border-zenith-border pt-5">
             <h3 className="sr-only">Saved project notes</h3>
             {notesQuery.isLoading && <p role="status" className="text-sm text-zenith-muted">Loading notes…</p>}
-            {notesQuery.isError && <p role="alert" className="text-sm text-red-700">Could not load notes.</p>}
+            {notesQuery.isError && <p role="alert" className="text-sm text-neutral-700">Could not load notes.</p>}
             {!notesQuery.isLoading && !notesQuery.isError && notes.length === 0 && <p className="text-sm leading-6 text-zenith-muted">No notes yet. Add the first observation or next step for this project.</p>}
             <ul className="space-y-3">
               {notes.map((note) => (
@@ -1247,16 +1246,16 @@ export default function ProjectWorkspacePage() {
               <input id="saved-search-name" value={savedSearchName} onChange={(event) => setSavedSearchName(event.target.value)} maxLength={120} required placeholder="Weekly retrieval scan" className="w-full rounded-lg border border-zenith-border bg-white px-3 py-2 text-sm text-ink-900" />
               <label htmlFor="saved-search-query" className="block pt-1 text-xs font-semibold uppercase tracking-wide text-zenith-muted">Query</label>
               <textarea id="saved-search-query" value={savedSearchQueryDraft} onChange={(event) => setSavedSearchQueryDraft(event.target.value)} maxLength={500} rows={2} required placeholder="retrieval quality and benchmarks" className="w-full rounded-lg border border-zenith-border bg-white px-3 py-2 text-sm text-ink-900" />
-              {createSavedSearchMutation.isError && <p role="alert" className="text-xs text-red-700">{createSavedSearchMutation.error instanceof Error ? createSavedSearchMutation.error.message : 'Could not save search.'}</p>}
+              {createSavedSearchMutation.isError && <p role="alert" className="text-xs text-neutral-700">{createSavedSearchMutation.error instanceof Error ? createSavedSearchMutation.error.message : 'Could not save search.'}</p>}
               <button type="submit" disabled={createSavedSearchMutation.isPending || !savedSearchName.trim() || !savedSearchQueryDraft.trim()} className="rounded-lg bg-ink-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{createSavedSearchMutation.isPending ? 'Saving…' : 'Save search'}</button>
             </form>}
             {!canWrite && <p className="mt-3 text-xs text-zenith-muted">Only project owners and editors can save new searches.</p>}
 
             {savedSearchesQuery.isLoading && <p role="status" className="mt-4 text-sm text-zenith-muted">Loading saved searches…</p>}
-            {savedSearchesQuery.isError && <p role="alert" className="mt-4 text-sm text-red-700">Could not load saved searches.</p>}
-            {updateSavedSearchMutation.isError && <p role="alert" className="mt-3 text-xs text-red-700">{updateSavedSearchMutation.error instanceof Error ? updateSavedSearchMutation.error.message : 'Could not update saved search.'}</p>}
-            {deleteSavedSearchMutation.isError && <p role="alert" className="mt-3 text-xs text-red-700">{deleteSavedSearchMutation.error instanceof Error ? deleteSavedSearchMutation.error.message : 'Could not delete saved search.'}</p>}
-            {runSavedSearchMutation.isError && <p role="alert" className="mt-3 text-xs text-red-700">{runSavedSearchMutation.error instanceof Error ? runSavedSearchMutation.error.message : 'Could not run saved search.'}</p>}
+            {savedSearchesQuery.isError && <p role="alert" className="mt-4 text-sm text-neutral-700">Could not load saved searches.</p>}
+            {updateSavedSearchMutation.isError && <p role="alert" className="mt-3 text-xs text-neutral-700">{updateSavedSearchMutation.error instanceof Error ? updateSavedSearchMutation.error.message : 'Could not update saved search.'}</p>}
+            {deleteSavedSearchMutation.isError && <p role="alert" className="mt-3 text-xs text-neutral-700">{deleteSavedSearchMutation.error instanceof Error ? deleteSavedSearchMutation.error.message : 'Could not delete saved search.'}</p>}
+            {runSavedSearchMutation.isError && <p role="alert" className="mt-3 text-xs text-neutral-700">{runSavedSearchMutation.error instanceof Error ? runSavedSearchMutation.error.message : 'Could not run saved search.'}</p>}
             {activeSavedSearchRunId && <div className="mt-4">
               <p className="mb-2 text-xs text-zenith-muted">Research run: <code>{activeSavedSearchRunId}</code></p>
               <StreamingResponse key={activeSavedSearchRunId} runId={activeSavedSearchRunId} onResult={setSavedSearchRunResult} />
@@ -1282,7 +1281,7 @@ export default function ProjectWorkspacePage() {
                     {search.model && <p className="mt-1 font-mono text-[10px] text-zenith-muted">Model: {search.model}</p>}
                     <div className="mt-3 flex flex-wrap justify-end gap-3">
                       <button type="button" onClick={() => runSavedSearchMutation.mutate(search.id)} disabled={runSavedSearchMutation.isPending} className="text-xs font-semibold text-zenith-secondary underline disabled:opacity-50">{runSavedSearchMutation.isPending ? 'Starting…' : 'Run search'}</button>
-                      {canManage && <><button type="button" onClick={() => { setEditingSavedSearchId(search.id); setEditingSavedSearchName(search.name); setEditingSavedSearchQuery(search.query); setEditingSavedSearchModel(search.model); updateSavedSearchMutation.reset(); }} className="text-xs text-zenith-muted underline">Edit</button><button type="button" onClick={() => deleteSavedSearchMutation.mutate(search.id)} disabled={deleteSavedSearchMutation.isPending} className="text-xs text-red-700 underline disabled:opacity-50">Delete</button></>}
+                      {canManage && <><button type="button" onClick={() => { setEditingSavedSearchId(search.id); setEditingSavedSearchName(search.name); setEditingSavedSearchQuery(search.query); setEditingSavedSearchModel(search.model); updateSavedSearchMutation.reset(); }} className="text-xs text-zenith-muted underline">Edit</button><button type="button" onClick={() => deleteSavedSearchMutation.mutate(search.id)} disabled={deleteSavedSearchMutation.isPending} className="text-xs text-neutral-700 underline disabled:opacity-50">Delete</button></>}
                     </div>
                   </>}
                 </li>;
@@ -1304,7 +1303,7 @@ export default function ProjectWorkspacePage() {
                 </div>
                 <label htmlFor="annotation-content" className="block text-xs font-semibold uppercase tracking-wide text-zenith-muted">Your annotation</label>
                 <textarea id="annotation-content" value={annotationDraft} onChange={(event) => setAnnotationDraft(event.target.value)} maxLength={5000} rows={3} placeholder="Add a comment about this evidence…" required className="w-full rounded-xl border border-zenith-border bg-white px-3 py-2.5 text-sm text-ink-900 focus:border-zenith-secondary focus:outline-none focus:ring-2 focus:ring-zenith-secondary/20" />
-                {createAnnotation.isError && <p role="alert" className="text-sm text-red-700">{createAnnotation.error instanceof Error ? createAnnotation.error.message : 'Could not add annotation.'}</p>}
+                {createAnnotation.isError && <p role="alert" className="text-sm text-neutral-700">{createAnnotation.error instanceof Error ? createAnnotation.error.message : 'Could not add annotation.'}</p>}
                 <div className="flex justify-end gap-2">
                   <button type="button" onClick={() => { setAnnotationAnchor(null); setAnnotationDraft(''); createAnnotation.reset(); }} className="rounded-lg border border-zenith-border px-3 py-2 text-xs font-medium text-zenith-body hover:border-ink-900">Cancel</button>
                   <button type="submit" disabled={createAnnotation.isPending || !annotationDraft.trim()} className="rounded-lg bg-ink-900 px-3 py-2 text-xs font-semibold text-white hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-50">{createAnnotation.isPending ? 'Saving…' : 'Save annotation'}</button>
@@ -1313,14 +1312,14 @@ export default function ProjectWorkspacePage() {
             )}
 
             {annotationsQuery.isLoading && <p role="status" className="mt-4 text-sm text-zenith-muted">Loading annotations…</p>}
-            {annotationsQuery.isError && <p role="alert" className="mt-4 text-sm text-red-700">Could not load annotations.</p>}
+            {annotationsQuery.isError && <p role="alert" className="mt-4 text-sm text-neutral-700">Could not load annotations.</p>}
             {!annotationsQuery.isLoading && !annotationsQuery.isError && (annotationsQuery.data ?? []).length === 0 && <p className="mt-4 text-sm text-zenith-muted">No source annotations yet. Annotate an evidence quote from your research results.</p>}
             <ul className="mt-4 space-y-3">
               {(annotationsQuery.data ?? []).map((annotation) => (
                 <li key={annotation.id} className="rounded-xl border border-zenith-border bg-white p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <p className="text-xs font-semibold text-ink-900">{annotation.source_label ?? annotation.document_id ?? annotation.paper_source_id ?? 'Source'}{annotation.source_type === 'pdf_page' && annotation.page_number ? ` · page ${annotation.page_number}` : ' · abstract'}</p>
-                    {annotation.is_stale && <span role="status" className="rounded-full border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-900">Source changed · quote may be stale</span>}
+                    {annotation.is_stale && <span role="status" className="rounded-full border border-neutral-300 bg-neutral-50 px-2 py-1 text-[10px] font-medium text-neutral-900">Source changed · quote may be stale</span>}
                   </div>
                   <blockquote className="mt-2 border-l-2 border-zenith-secondary pl-3 text-sm leading-6 text-zenith-body">“{annotation.quote}”</blockquote>
                   <p className="mt-1 font-mono text-[10px] text-zenith-muted">{annotation.source_type === 'pdf_page' ? `[${annotation.document_id}:page:${annotation.page_number}] · page` : 'Abstract'} offsets {annotation.start_offset}–{annotation.end_offset}</p>
@@ -1329,7 +1328,7 @@ export default function ProjectWorkspacePage() {
                     <form onSubmit={(event) => handleAnnotationEdit(event, annotation.id)} className="mt-3 space-y-2">
                       <label htmlFor={`annotation-edit-${annotation.id}`} className="sr-only">Edit annotation</label>
                       <textarea id={`annotation-edit-${annotation.id}`} value={editingAnnotationDraft} onChange={(event) => setEditingAnnotationDraft(event.target.value)} maxLength={5000} rows={3} required className="w-full rounded-lg border border-zenith-border bg-white px-3 py-2 text-sm text-ink-900 focus:border-zenith-secondary focus:outline-none focus:ring-2 focus:ring-zenith-secondary/20" />
-                      {updateAnnotation.isError && <p role="alert" className="text-xs text-red-700">{updateAnnotation.error instanceof Error ? updateAnnotation.error.message : 'Could not update annotation.'}</p>}
+                      {updateAnnotation.isError && <p role="alert" className="text-xs text-neutral-700">{updateAnnotation.error instanceof Error ? updateAnnotation.error.message : 'Could not update annotation.'}</p>}
                       <div className="flex justify-end gap-2">
                         <button type="button" onClick={() => { setEditingAnnotationId(null); setEditingAnnotationDraft(''); }} className="rounded-lg border border-zenith-border px-3 py-1.5 text-xs font-medium text-zenith-body">Cancel</button>
                         <button type="submit" disabled={updateAnnotation.isPending || !editingAnnotationDraft.trim()} className="rounded-lg bg-ink-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{updateAnnotation.isPending ? 'Saving…' : 'Save changes'}</button>
@@ -1341,14 +1340,14 @@ export default function ProjectWorkspacePage() {
                       <time className="mt-2 block font-mono text-[10px] text-zenith-muted" dateTime={annotation.created_at}>{new Date(annotation.created_at).toLocaleString()}</time>
                       {canWrite && <div className="mt-3 flex justify-end gap-3">
                         <button type="button" onClick={() => beginAnnotationEdit(annotation)} className="text-xs font-medium text-zenith-secondary underline underline-offset-2" aria-label={`Edit annotation for ${annotation.source_label ?? annotation.document_id ?? annotation.paper_source_id ?? 'Source'}`}>Edit</button>
-                        <button type="button" onClick={() => removeAnnotation.mutate(annotation.id)} disabled={removeAnnotation.isPending} className="text-xs font-medium text-red-700 underline underline-offset-2 disabled:opacity-50" aria-label={`Delete annotation for ${annotation.source_label ?? annotation.document_id ?? annotation.paper_source_id ?? 'Source'}`}>Delete</button>
+                        <button type="button" onClick={() => removeAnnotation.mutate(annotation.id)} disabled={removeAnnotation.isPending} className="text-xs font-medium text-neutral-700 underline underline-offset-2 disabled:opacity-50" aria-label={`Delete annotation for ${annotation.source_label ?? annotation.document_id ?? annotation.paper_source_id ?? 'Source'}`}>Delete</button>
                       </div>}
                     </>
                   )}
                 </li>
               ))}
             </ul>
-            {removeAnnotation.isError && <p role="alert" className="mt-3 text-sm text-red-700">{removeAnnotation.error instanceof Error ? removeAnnotation.error.message : 'Could not delete annotation.'}</p>}
+            {removeAnnotation.isError && <p role="alert" className="mt-3 text-sm text-neutral-700">{removeAnnotation.error instanceof Error ? removeAnnotation.error.message : 'Could not delete annotation.'}</p>}
           </div>
         </section>
         </div>

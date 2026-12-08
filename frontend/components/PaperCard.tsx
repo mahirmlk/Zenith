@@ -59,21 +59,6 @@ function getCategoryBadge(paper: Paper): string {
   return 'Research';
 }
 
-function formatArxivId(id: string): string {
-  if (id.startsWith('arxiv:')) return id;
-  if (id.startsWith('arxiv')) return id;
-  return id;
-}
-
-function formatCitationCount(relevanceScore?: number): string {
-  if (!relevanceScore) return '';
-  const count = Math.round(relevanceScore * 100);
-  if (count < 10) return `${count} CITATIONS`;
-  if (count < 50) return `${count * 12} CITATIONS`;
-  if (count < 80) return `${count * 15} CITATIONS`;
-  return `${count * 20} CITATIONS`;
-}
-
 export function PaperCard({ paper, onSave, onDismiss, onShare, showUnsave }: PaperCardProps) {
   const [shared, setShared] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -96,65 +81,44 @@ export function PaperCard({ paper, onSave, onDismiss, onShare, showUnsave }: Pap
   };
 
   const category = getCategoryBadge(paper);
-  const arxivId = formatArxivId(paper.id);
-  const citationCount = formatCitationCount(paper.relevanceScore);
   const publishedYear = new Date(paper.publishedAt).getFullYear();
-  const paperNumber = `PAPER ${paper.id.slice(-4).toUpperCase()}`;
 
   return (
-    <div className="surface-card texture-overlay p-5 lg:p-6">
+    <div className="surface-card p-5 sm:p-6">
       {/* Category & metadata row */}
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-zenith-secondary">
+          <span className="text-xs font-medium text-neutral-500">
             {category}
           </span>
           {paper.difficulty && (
-            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-zenith-muted-light">
+            <span className="text-xs text-neutral-500">
               {paper.difficulty}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-3">
-          {citationCount && (
-            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-zenith-muted">
-              {citationCount}
-            </span>
-          )}
-          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-zenith-muted-light">
-            {paperNumber}
-          </span>
-        </div>
       </div>
 
       {/* Title */}
-      <h3 className="mb-2 font-serif text-[20px] font-normal leading-[1.25] text-ink-900 lg:text-[22px]">
+      <h3 className="mb-2 text-xl font-semibold leading-[1.25] tracking-[-0.035em] text-neutral-950 lg:text-[22px]">
         <Link
           href={`/paper/${paper.id}`}
-          className="transition duration-200 hover:text-zenith-secondary"
+          className="transition duration-200 hover:text-neutral-600"
         >
           {paper.title}
         </Link>
       </h3>
 
       {/* Authors */}
-      <p className="mb-3 text-[13px] font-medium leading-[1.5] text-zenith-body">
+      <p className="mb-3 text-sm leading-[1.5] text-neutral-600">
         {paper.authors.join(', ')}
       </p>
 
       {/* Publication details */}
-      <div className="mb-3 flex items-center gap-2 text-[11px] font-medium text-zenith-muted">
-        <span className="font-mono uppercase tracking-[0.06em]">{arxivId}</span>
-        <span className="text-zenith-border">•</span>
-        <span className="font-mono uppercase tracking-[0.06em]">{publishedYear}</span>
-        {paper.relevanceScore !== undefined && (
-          <>
-            <span className="text-zenith-border">•</span>
-            <span className="font-mono uppercase tracking-[0.06em] text-zenith-secondary">
-              {Math.round(paper.relevanceScore * 100)}% MATCH
-            </span>
-          </>
-        )}
+      <div className="mb-3 flex items-center gap-2 text-xs text-neutral-500">
+        <span>{paper.id}</span>
+        <span aria-hidden="true">·</span>
+        <span>{publishedYear}</span>
       </div>
 
       {/* Abstract / TLDR */}
@@ -177,11 +141,11 @@ export function PaperCard({ paper, onSave, onDismiss, onShare, showUnsave }: Pap
       )}
 
       {/* Actions */}
-      <div className="flex items-center justify-between border-t border-zenith-border/60 pt-4">
+      <div className="flex items-center justify-between border-t border-neutral-200 pt-4">
         <div className="flex items-center gap-2">
           <Link
             href={`/paper/${paper.id}`}
-            className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-900 transition duration-150 hover:text-zenith-secondary"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-neutral-950 transition hover:text-neutral-600"
           >
             Read
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -190,7 +154,7 @@ export function PaperCard({ paper, onSave, onDismiss, onShare, showUnsave }: Pap
 
         <div className="flex items-center gap-1.5">
           {shared && (
-            <span className="text-[11px] font-semibold text-emerald-600">Copied</span>
+            <span className="text-[11px] font-semibold text-neutral-600">Copied</span>
           )}
           <button
             onClick={handleShare}
@@ -209,7 +173,7 @@ export function PaperCard({ paper, onSave, onDismiss, onShare, showUnsave }: Pap
             </button>
           )}
           {saved && (
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg text-emerald-600">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600">
               <BookmarkFilledIcon className="h-4 w-4" />
             </span>
           )}

@@ -106,7 +106,7 @@ export default function ResearchPlanExecutionPanel({ runId }: ResearchPlanExecut
           <p className="mt-1 font-mono text-[10px] text-zenith-muted">Run {runId}</p>
         </div>
         {!finished && (
-          <button type="button" onClick={handleCancel} disabled={cancelPending} className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-800 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60" aria-label="Cancel research plan execution">
+          <button type="button" onClick={handleCancel} disabled={cancelPending} className="rounded-lg border border-neutral-300 px-3 py-2 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 disabled:cursor-wait disabled:opacity-60" aria-label="Cancel research plan execution">
             {cancelPending ? 'Cancelling…' : 'Cancel run'}
           </button>
         )}
@@ -115,8 +115,8 @@ export default function ResearchPlanExecutionPanel({ runId }: ResearchPlanExecut
       {!finished && <p role="status" aria-live="polite" className="text-sm text-zenith-body">Research is running. Progress updates will appear here.</p>}
       {runStatus === 'cancelled' && <p role="status" className="rounded-lg bg-zenith-surface p-3 text-sm text-zenith-body">Run cancelled.</p>}
       {runStatus === 'complete' && !result && <p role="status" className="rounded-lg bg-zenith-surface p-3 text-sm text-zenith-body">Run completed.</p>}
-      {runStatus === 'failed' && !error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">Run failed.</p>}
-      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {runStatus === 'failed' && !error && <p role="alert" className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-800">Run failed.</p>}
+      {error && <p role="alert" className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-800">{error}</p>}
 
       {events.length > 0 && (
         <ol className="space-y-2" aria-label="Research execution progress" aria-live="polite">
@@ -139,7 +139,7 @@ function ExecutionResult({ result }: { result: ResearchPlanExecutionResult }) {
   const evidenceById = new Map(result.evidence.map((item) => [item.citation_id, item]));
   return (
     <div className="space-y-4 border-t border-zenith-border pt-4">
-      <div role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-950">
+      <div role="status" className="rounded-lg border border-neutral-300 bg-neutral-50 p-3 text-sm text-neutral-950">
         Plan completed · {result.task_type.replaceAll('_', ' ')} · {result.source_scope === 'project' ? 'project sources' : 'public corpus'}
       </div>
 
@@ -194,17 +194,17 @@ function ExecutionResult({ result }: { result: ResearchPlanExecutionResult }) {
         })}</div>
       </section>}
 
-      {result.synthesis && result.synthesis.length > 0 && <section aria-labelledby="provisional-synthesis-heading" className="rounded-lg border border-amber-300 bg-amber-50 p-3">
-        <h5 id="provisional-synthesis-heading" className="font-semibold text-amber-950">Provisional synthesis · model reviewed</h5>
-        <p className="mt-1 text-xs leading-5 text-amber-900">These claims are provisional and should be checked against the cited source evidence.</p>
+      {result.synthesis && result.synthesis.length > 0 && <section aria-labelledby="provisional-synthesis-heading" className="rounded-lg border border-neutral-300 bg-neutral-50 p-3">
+        <h5 id="provisional-synthesis-heading" className="font-semibold text-neutral-950">Provisional synthesis · model reviewed</h5>
+        <p className="mt-1 text-xs leading-5 text-neutral-900">These claims are provisional and should be checked against the cited source evidence.</p>
         <ul className="mt-3 space-y-3">{result.synthesis.map((claim, index) => (
-          <li key={`${claim.text}:${index}`} className="border-t border-amber-300/70 pt-2">
+          <li key={`${claim.text}:${index}`} className="border-t border-neutral-300/70 pt-2">
             <p className="text-sm font-medium text-ink-900">{claim.text}</p>
-            <p className="mt-1 font-mono text-[10px] uppercase text-amber-900">{claim.status}</p>
-            {claim.explanation && <p className="mt-1 text-xs text-amber-900">{claim.explanation}</p>}
+            <p className="mt-1 font-mono text-[10px] uppercase text-neutral-900">{claim.status}</p>
+            {claim.explanation && <p className="mt-1 text-xs text-neutral-900">{claim.explanation}</p>}
             <ul className="mt-2 space-y-2">{claim.cited_evidence_ids.map((citationId) => {
               const evidence = evidenceById.get(citationId);
-              return <li key={citationId} className="text-xs text-amber-950">[{citationId}] {evidence ? `“${evidence.sentence}”` : 'Citation is included in the evidence list above.'}</li>;
+              return <li key={citationId} className="text-xs text-neutral-950">[{citationId}] {evidence ? `“${evidence.sentence}”` : 'Citation is included in the evidence list above.'}</li>;
             })}</ul>
           </li>
         ))}</ul>

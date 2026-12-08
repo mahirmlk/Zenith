@@ -86,9 +86,9 @@ export function CanvasAsciiBackground() {
           }
 
           if (char !== ' ') {
-            // Render in requested #2A2529 (rgb: 42, 37, 41) with subtle transparency
+            // Render in neutral charcoal with subtle transparency.
             const opacity = 0.04 + (density * 0.08); 
-            ctx.fillStyle = `rgba(42, 37, 41, ${opacity})`;
+            ctx.fillStyle = `rgba(40, 40, 40, ${opacity})`;
             ctx.fillText(char, x, y);
           }
         }

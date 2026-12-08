@@ -101,7 +101,7 @@ export default function FeedPage() {
   const hasMore = feedPapers ? feedPapers.length === PAGE_SIZE : false;
 
   return (
-    <main className="relative mx-auto max-w-4xl px-4 py-8 pt-28">
+    <main className="page-shell max-w-4xl">
       {/* Subtle background texture */}
       <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
 
@@ -109,12 +109,10 @@ export default function FeedPage() {
         {/* Header */}
         <div className="mb-8 flex items-end justify-between">
           <div>
-            <p className="mb-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-zenith-muted">
-              Research Feed
-            </p>
-            <h1 className="font-serif text-[32px] font-normal leading-[1.1] text-ink-900 lg:text-[36px]">
+            <h1 className="page-title">
               Paper Feed
             </h1>
+            <p className="page-description">Discover papers from your research sources and search for a specific idea.</p>
           </div>
           <ModelSelector />
         </div>
@@ -142,7 +140,7 @@ export default function FeedPage() {
 
         {/* Error */}
         {displayError && (
-          <div className="mb-6 rounded-xl border border-red-200 bg-red-50/80 p-4 text-[13px] font-medium text-red-700">
+          <div className="mb-6 rounded-xl border border-neutral-200 bg-neutral-50/80 p-4 text-[13px] font-medium text-neutral-700">
             {displayError}
           </div>
         )}

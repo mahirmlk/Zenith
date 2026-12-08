@@ -47,11 +47,11 @@ export default function EmailNotificationPreferences() {
       <section aria-labelledby="email-preferences-heading" className="border-t border-zenith-border/60 pt-6">
         <h2 id="email-preferences-heading" className="mb-2 font-serif text-[18px] font-normal text-ink-900">Email notifications</h2>
         {optOutSaved ? (
-          <p role="status" className="text-[13px] text-emerald-800">Email opt-in turned off.</p>
+          <p role="status" className="text-[13px] text-neutral-800">Email opt-in turned off.</p>
         ) : (
           <>
             <p className="mb-4 max-w-2xl text-[13px] leading-6 text-zenith-muted">Email delivery is unavailable, so no email will be sent. You can remove your saved email opt-in here.</p>
-            {save.isError && <p role="alert" className="mb-4 text-[13px] text-red-800">Could not turn off email notifications. Please try again.</p>}
+            {save.isError && <p role="alert" className="mb-4 text-[13px] text-neutral-800">Could not turn off email notifications. Please try again.</p>}
             <button
               type="button"
               onClick={() => save.mutate({
@@ -78,13 +78,13 @@ export default function EmailNotificationPreferences() {
       </p>
 
       {preferences.data.suppressed && (
-        <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[13px] leading-5 text-amber-900">
+        <p role="status" className="mb-4 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-[13px] leading-5 text-neutral-900">
           Email delivery is currently paused. In-app notifications remain available.
         </p>
       )}
 
-      {save.isSuccess && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[13px] text-emerald-800">Email preferences saved.</p>}
-      {save.isError && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[13px] leading-5 text-red-800">Could not save email preferences. Check that your email address is verified, then try again.</p>}
+      {save.isSuccess && <p role="status" className="mb-4 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-[13px] text-neutral-800">Email preferences saved.</p>}
+      {save.isError && <p role="alert" className="mb-4 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-[13px] leading-5 text-neutral-800">Could not save email preferences. Check that your email address is verified, then try again.</p>}
 
       <form onSubmit={(event) => { event.preventDefault(); setOptOutSaved(false); save.mutate({ email_opt_in: emailOptIn, email_frequency: emailFrequency, timezone: timezone.trim() }); }} className="space-y-4">
         <div>

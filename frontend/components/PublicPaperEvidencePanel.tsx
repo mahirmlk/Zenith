@@ -88,17 +88,17 @@ export function PublicPaperEvidencePanel({ paperId, enabled, supported }: Public
       {evidenceQuery.isFetching && <p role="status" className="mt-4 text-sm text-zenith-muted">Searching page text…</p>}
 
       {evidenceQuery.isError && (
-        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3" role="alert">
+        <div className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-3" role="alert">
           {permanentDenial ? (
-            <p className="text-sm text-red-800">This source’s license does not permit reuse of its text here. No excerpts are available.</p>
+            <p className="text-sm text-neutral-800">This source’s license does not permit reuse of its text here. No excerpts are available.</p>
           ) : staleSource ? (
-            <p className="text-sm text-red-800">The saved arXiv metadata is out of date or unsupported. Evidence is unavailable until the paper metadata is refreshed.</p>
+            <p className="text-sm text-neutral-800">The saved arXiv metadata is out of date or unsupported. Evidence is unavailable until the paper metadata is refreshed.</p>
           ) : unsupportedSource ? (
-            <p className="text-sm text-red-800">This paper’s source is not supported for page evidence. Search is available only for supported arXiv preprints.</p>
+            <p className="text-sm text-neutral-800">This paper’s source is not supported for page evidence. Search is available only for supported arXiv preprints.</p>
           ) : (
             <>
-              <p className="text-sm text-red-800">We could not load public paper evidence. Try again.</p>
-              <button type="button" onClick={() => void evidenceQuery.refetch()} disabled={evidenceQuery.isFetching} className="mt-2 text-sm font-semibold text-red-900 underline disabled:opacity-50">Retry</button>
+              <p className="text-sm text-neutral-800">We could not load public paper evidence. Try again.</p>
+              <button type="button" onClick={() => void evidenceQuery.refetch()} disabled={evidenceQuery.isFetching} className="mt-2 text-sm font-semibold text-neutral-900 underline disabled:opacity-50">Retry</button>
             </>
           )}
         </div>

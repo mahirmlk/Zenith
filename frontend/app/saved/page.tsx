@@ -36,13 +36,10 @@ export default function SavedPage() {
 
   if (isLoading) {
     return (
-      <main className="relative mx-auto max-w-4xl px-4 py-8 pt-28">
+      <main className="page-shell max-w-4xl">
         <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
         <div className="relative mb-8">
-          <p className="mb-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-zenith-muted">
-            Reading List
-          </p>
-          <h1 className="font-serif text-[32px] font-normal leading-[1.1] text-ink-900 lg:text-[36px]">
+          <h1 className="page-title">
             Saved Papers
           </h1>
         </div>
@@ -57,17 +54,14 @@ export default function SavedPage() {
 
   if (error) {
     return (
-      <main className="relative mx-auto max-w-4xl px-4 py-8 pt-28">
+      <main className="page-shell max-w-4xl">
         <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
         <div className="relative mb-8">
-          <p className="mb-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-zenith-muted">
-            Reading List
-          </p>
-          <h1 className="font-serif text-[32px] font-normal leading-[1.1] text-ink-900 lg:text-[36px]">
+          <h1 className="page-title">
             Saved Papers
           </h1>
         </div>
-        <div className="rounded-xl border border-red-200 bg-red-50/80 p-4 text-[13px] font-medium text-red-700">
+        <div className="rounded-xl border border-neutral-200 bg-neutral-50/80 p-4 text-[13px] font-medium text-neutral-700">
           Failed to load saved papers. Please try again.
         </div>
       </main>
@@ -77,15 +71,12 @@ export default function SavedPage() {
   const savedPapers = papers ?? [];
 
   return (
-    <main className="relative mx-auto max-w-4xl px-4 py-8 pt-28">
+    <main className="page-shell max-w-4xl">
       <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
 
       <div className="relative z-10">
         <div className="mb-8">
-          <p className="mb-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-zenith-muted">
-            Reading List
-          </p>
-          <h1 className="font-serif text-[32px] font-normal leading-[1.1] text-ink-900 lg:text-[36px]">
+          <h1 className="page-title">
             Saved Papers
           </h1>
         </div>

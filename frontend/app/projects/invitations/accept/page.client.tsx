@@ -124,16 +124,15 @@ export default function InvitationAcceptance({
   const loginHref: Route = (validInvitation ? `/login?invite=${encodeURIComponent(invitationId)}` : '/login') as Route;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl items-center px-4 py-12">
+    <main className="mx-auto flex min-h-screen max-w-xl items-center px-5 pb-12 pt-28 sm:px-8">
       <section className="surface-card w-full p-6 sm:p-8" aria-labelledby="invitation-heading">
-        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-zenith-secondary">Project invitation</p>
-        <h1 id="invitation-heading" className="mt-2 font-serif text-2xl text-ink-900">Join a research project</h1>
+        <h1 id="invitation-heading" className="page-title text-3xl">Join a research project</h1>
         {!validInvitation ? (
-          <p className="mt-4 text-sm text-red-700" role="alert">This invitation link is invalid. Ask the project owner to send a new one.</p>
+          <p className="mt-4 text-sm text-neutral-700" role="alert">This invitation link is invalid. Ask the project owner to send a new one.</p>
         ) : sessionState === 'loading' ? (
           <p role="status" className="mt-4 text-sm text-zenith-muted">Checking your invitation session…</p>
         ) : sessionState === 'error' ? (
-          <p role="alert" className="mt-4 text-sm text-red-700">Could not verify your sign-in session. Refresh this page or sign in again.</p>
+          <p role="alert" className="mt-4 text-sm text-neutral-700">Could not verify your sign-in session. Refresh this page or sign in again.</p>
         ) : sessionState === 'missing' ? (
           <div className="mt-4 space-y-3 text-sm text-zenith-body">
             <p>Sign in with the email address that received the invitation to continue.</p>
@@ -151,11 +150,11 @@ export default function InvitationAcceptance({
               <label htmlFor="invite-confirm-password" className="mb-1.5 block text-sm font-semibold text-ink-900">Confirm password</label>
               <input id="invite-confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="w-full rounded-xl border border-zenith-border bg-white px-4 py-2.5 text-sm text-ink-900" />
             </div>}
-            {message && <p role="alert" className="text-sm text-red-700">{message}</p>}
+            {message && <p role="alert" className="text-sm text-neutral-700">{message}</p>}
             <button type="submit" disabled={busy} className="w-full rounded-xl bg-ink-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-ink-800 disabled:opacity-50">{busy ? 'Accepting…' : 'Accept invitation'}</button>
           </form>
         )}
-        {sessionState === 'authenticated' && message && !validInvitation && <p role="alert" className="mt-3 text-sm text-red-700">{message}</p>}
+        {sessionState === 'authenticated' && message && !validInvitation && <p role="alert" className="mt-3 text-sm text-neutral-700">{message}</p>}
       </section>
     </main>
   );

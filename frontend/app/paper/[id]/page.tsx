@@ -76,8 +76,7 @@ export default function PaperDetailPage() {
 
   if (isLoading) {
     return (
-      <main className="relative mx-auto max-w-3xl px-4 py-8 pt-28">
-        <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
+      <main className="page-shell max-w-3xl">
         <div className="relative py-12 text-center">
           <div className="mx-auto mb-3 h-6 w-32 animate-pulse rounded bg-zenith-border" />
           <div className="mx-auto h-4 w-48 animate-pulse rounded bg-zenith-border" />
@@ -88,8 +87,7 @@ export default function PaperDetailPage() {
 
   if (isError && error instanceof ApiError && error.status === 404) {
     return (
-      <main className="relative mx-auto max-w-3xl px-4 py-8 pt-28">
-        <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
+      <main className="page-shell max-w-3xl">
         <div className="relative py-12 text-center">
           <p className="font-serif text-[18px] font-normal text-zenith-muted">Paper not found.</p>
           <Link href="/feed" className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-zenith-secondary transition duration-150 hover:text-zenith-accent">
@@ -111,8 +109,7 @@ export default function PaperDetailPage() {
         : 'We could not load this paper. Check your connection and try again.';
 
     return (
-      <main className="relative mx-auto max-w-3xl px-4 py-8 pt-28">
-        <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
+      <main className="page-shell max-w-3xl">
         <section className="relative mx-auto max-w-xl py-12 text-center" aria-labelledby="paper-load-error-heading">
           <h1 id="paper-load-error-heading" className="font-serif text-[22px] font-normal text-ink-900">Paper unavailable</h1>
           <p role="alert" className="mt-3 text-sm leading-6 text-zenith-muted">{message}</p>
@@ -135,8 +132,7 @@ export default function PaperDetailPage() {
 
   if (!paper) {
     return (
-      <main className="relative mx-auto max-w-3xl px-4 py-8 pt-28">
-        <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
+      <main className="page-shell max-w-3xl">
         <div className="relative py-12 text-center">
           <p className="font-serif text-[18px] font-normal text-zenith-muted">Paper not found.</p>
           <Link href="/feed" className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-zenith-secondary transition duration-150 hover:text-zenith-accent">
@@ -149,13 +145,9 @@ export default function PaperDetailPage() {
   }
 
   const publishedYear = new Date(paper.publishedAt).getFullYear();
-  const paperNumber = `PAPER ${paper.id.slice(-4).toUpperCase()}`;
 
   return (
-    <main className="relative mx-auto max-w-3xl px-4 py-8 pt-28">
-      {/* Subtle background texture */}
-      <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
-
+    <main className="page-shell max-w-3xl">
       <div className="relative z-10">
         <Link href="/feed" className="mb-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-zenith-muted transition duration-150 hover:text-ink-900">
           <ArrowLeft className="h-4 w-4" />
@@ -168,13 +160,10 @@ export default function PaperDetailPage() {
             <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-zenith-secondary">
               {paper.id.startsWith('arxiv') ? 'ArXiv' : paper.id.startsWith('hf') ? 'HuggingFace' : 'Research'}
             </span>
-            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-zenith-muted-light">
-              {paperNumber}
-            </span>
           </div>
 
           {/* Title */}
-          <h1 className="mb-3 font-serif text-[26px] font-normal leading-[1.2] text-ink-900 lg:text-[30px]">
+          <h1 className="page-title mb-3 text-3xl leading-[1.15] sm:text-4xl">
             {paper.title}
           </h1>
 
@@ -197,16 +186,16 @@ export default function PaperDetailPage() {
           </div>
 
           {paper.publicationUpdateType && paper.publicationUpdateDoi && (
-            <section role="status" aria-label="Publication status update" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4">
-              <h2 className="text-sm font-semibold text-amber-950">
+            <section role="status" aria-label="Publication status update" className="mb-6 rounded-xl border border-neutral-300 bg-neutral-50 p-4">
+              <h2 className="text-sm font-semibold text-neutral-950">
                 Crossref update: {paper.publicationUpdateLabel ?? paper.publicationUpdateType.replaceAll('_', ' ')}
               </h2>
-              <p className="mt-1 text-sm leading-6 text-amber-900">
+              <p className="mt-1 text-sm leading-6 text-neutral-900">
                 Crossref metadata links this work to an update{paper.publicationUpdateDate ? ` dated ${paper.publicationUpdateDate}` : ''}.
                 Crossref records reflect deposited metadata and may not be complete.
               </p>
               {paper.publicationUpdateDepositSource && (
-                <p className="mt-1 text-xs leading-5 text-amber-900">
+                <p className="mt-1 text-xs leading-5 text-neutral-900">
                   Notice deposit source reported by Crossref: {paper.publicationUpdateDepositSource === 'publisher' ? 'Publisher' : 'Retraction Watch'}.
                 </p>
               )}
@@ -214,7 +203,7 @@ export default function PaperDetailPage() {
                 href={`https://doi.org/${paper.publicationUpdateDoi}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-flex text-sm font-semibold text-amber-950 underline"
+                className="mt-2 inline-flex text-sm font-semibold text-neutral-950 underline"
               >
                 View update notice ({paper.publicationUpdateDoi})
               </a>
@@ -241,8 +230,8 @@ export default function PaperDetailPage() {
                     : statusWatchQuery.data ? 'Stop monitoring' : 'Get update alerts'}
                 </button>
               </div>
-              {statusWatchQuery.isError && <p role="alert" className="mt-2 text-xs text-red-700">Could not load your monitoring preference.</p>}
-              {statusWatchMutation.isError && <p role="alert" className="mt-2 text-xs text-red-700">Could not update your monitoring preference. Try again.</p>}
+              {statusWatchQuery.isError && <p role="alert" className="mt-2 text-xs text-neutral-700">Could not load your monitoring preference.</p>}
+              {statusWatchMutation.isError && <p role="alert" className="mt-2 text-xs text-neutral-700">Could not update your monitoring preference. Try again.</p>}
               <a href={`https://doi.org/${paper.doi}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex text-xs font-medium text-zenith-secondary underline">DOI: {paper.doi}</a>
             </section>
           )}

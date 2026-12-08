@@ -136,7 +136,7 @@ export function StreamingResponse({ runId, onResult }: StreamingResponseProps) {
       )}
 
       {error && (
-        <div className="mb-3 rounded-md bg-red-50 p-2 text-sm text-red-700">{error}</div>
+        <div className="mb-3 rounded-md bg-neutral-50 p-2 text-sm text-neutral-700">{error}</div>
       )}
 
       <div className="space-y-2">
@@ -151,8 +151,8 @@ export function StreamingResponse({ runId, onResult }: StreamingResponseProps) {
       </div>
 
       {done && (
-        <div className="mt-3 flex items-center gap-2 text-sm font-medium text-green-700">
-          <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+        <div className="mt-3 flex items-center gap-2 text-sm font-medium text-neutral-700">
+          <span className="inline-block h-2 w-2 rounded-full bg-neutral-500" />
           Complete
         </div>
       )}

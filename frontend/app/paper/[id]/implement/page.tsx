@@ -78,11 +78,11 @@ function EvidenceCard({ fact }: { fact: ImplementationPlan['facts'][number] }) {
 function PlanContent({ plan }: { plan: ImplementationPlan }) {
   return (
     <>
-      <div className="mb-7 rounded-xl border border-amber-300/70 bg-amber-50/70 p-4" role="status">
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-amber-900">
+      <div className="mb-7 rounded-xl border border-neutral-300/70 bg-neutral-50/70 p-4" role="status">
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-neutral-900">
           Plan generated · not run
         </p>
-        <p className="mt-1.5 text-[13px] leading-[1.6] text-amber-950/80">
+        <p className="mt-1.5 text-[13px] leading-[1.6] text-neutral-950/80">
           This brief extracts statements from the abstract and lists verification gaps. No repository was cloned, no code was executed, and no result was reproduced.
         </p>
       </div>
@@ -253,16 +253,14 @@ export default function ImplementationPlanPage() {
   });
 
   return (
-    <main className="relative mx-auto max-w-4xl px-4 py-8 pt-28">
-      <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
+    <main className="page-shell max-w-4xl">
       <div className="relative z-10">
         <Link href={`/paper/${encodeURIComponent(paperId)}`} className="mb-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-zenith-muted transition hover:text-ink-900">
           <span aria-hidden="true">←</span> Back to paper
         </Link>
 
         <header className="mb-7">
-          <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-zenith-secondary">Paper-to-code · planning only</p>
-          <h1 className="font-serif text-[28px] font-normal leading-tight text-ink-900 sm:text-[34px]">Reproducibility brief</h1>
+          <h1 className="page-title text-3xl sm:text-4xl">Reproducibility brief</h1>
           <p className="mt-2 max-w-2xl text-[13px] leading-[1.65] text-zenith-muted">
             Extracted facts stay tied to exact abstract spans. Missing details remain unknown until checked against the full paper and its sources.
           </p>
@@ -308,7 +306,7 @@ export default function ImplementationPlanPage() {
                 </button>
               </div>
               {exportMutation.isError && (
-                <p className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[12px] leading-[1.6] text-red-800" role="alert">
+                <p className="mb-5 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-[12px] leading-[1.6] text-neutral-800" role="alert">
                   Markdown export failed: {exportMutation.error instanceof Error ? exportMutation.error.message : 'Please try again.'}
                 </p>
               )}

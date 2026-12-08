@@ -73,13 +73,12 @@ export default function WatchlistsPage() {
   const projectError = projects.error instanceof Error ? projects.error.message : null;
 
   return (
-    <main className="relative mx-auto max-w-3xl px-4 py-8 pt-28">
+    <main className="page-shell max-w-3xl">
       <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
       <div className="relative z-10">
         <header className="mb-8">
-          <p className="mb-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-zenith-muted">Monitoring</p>
-          <h1 className="font-serif text-[32px] font-normal leading-[1.1] text-ink-900 lg:text-[36px]">Watchlists</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-zenith-body">
+          <h1 className="page-title">Watchlists</h1>
+          <p className="page-description">
             Track a topic, an author, papers citing a research paper, or official Hugging Face benchmark results. Updates arrive in the in-app notifications list when the relevant source is checked.
           </p>
         </header>
@@ -120,7 +119,7 @@ export default function WatchlistsPage() {
                 <option value="">All papers</option>
                 {(projects.data ?? []).map((project) => <option key={project.id} value={project.id}>{project.title}</option>)}
               </select>
-              {projectError && <p className="mt-1 text-xs text-amber-700">Project list unavailable; this watchlist will cover all papers.</p>}
+              {projectError && <p className="mt-1 text-xs text-neutral-700">Project list unavailable; this watchlist will cover all papers.</p>}
               {!projectError && <p className="mt-1 text-xs leading-5 text-zenith-muted">Project context is added to alerts. Monitoring results are global papers from the selected source.</p>}
             </div>}
             <div>
@@ -136,7 +135,7 @@ export default function WatchlistsPage() {
               </select>
             </div>
           </div>
-          {formError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>}
+          {formError && <p role="alert" className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-700">{formError}</p>}
           <button type="submit" disabled={create.isPending} className="rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-800 disabled:opacity-50">
             {create.isPending ? 'Creating…' : 'Create watchlist'}
           </button>
@@ -148,7 +147,7 @@ export default function WatchlistsPage() {
             <button type="button" onClick={() => void watches.refetch()} className="text-xs font-semibold text-zenith-body underline underline-offset-4 hover:text-ink-900">Refresh</button>
           </div>
           {watches.isLoading && <p role="status" className="py-6 text-sm text-zenith-muted">Loading watchlists…</p>}
-          {watchesError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Could not load watchlists: {watchesError}</p>}
+          {watchesError && <p role="alert" className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700">Could not load watchlists: {watchesError}</p>}
           {!watches.isLoading && !watchesError && (watches.data?.length ?? 0) === 0 && (
               <div className="surface-card p-6 text-sm text-zenith-muted">No watchlists yet. Add a target above to receive in-app updates as matching papers are found.</div>
           )}
@@ -163,7 +162,7 @@ export default function WatchlistsPage() {
                       <>Linked project: <Link href={`/projects/${encodeURIComponent(watch.project_id)}` as Route} className="font-medium underline underline-offset-2">{(projects.data ?? []).find((project) => project.id === watch.project_id)?.title ?? 'Project'}</Link></>
                     ) : watch.target_type === 'benchmark' ? 'Dataset results' : 'All papers'} · {formatDate(watch.last_checked_at)}
                   </p>
-                  {!watch.enabled && <span className="mt-2 inline-block rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">Paused</span>}
+                  {!watch.enabled && <span className="mt-2 inline-block rounded-full bg-neutral-50 px-2.5 py-1 text-[11px] font-medium text-neutral-800">Paused</span>}
                 </div>
                 <div className="flex shrink-0 gap-2">
                   <button
@@ -177,14 +176,14 @@ export default function WatchlistsPage() {
                     type="button"
                     disabled={remove.isPending}
                     onClick={() => remove.mutate(watch.id)}
-                    className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
                     aria-label={`Delete ${watch.query} watchlist`}
                   >Delete</button>
                 </div>
               </li>
             ))}
           </ul>
-          {(update.error || remove.error) && <p role="alert" className="mt-3 text-sm text-red-700">{(update.error ?? remove.error)?.message ?? 'The watchlist could not be updated.'}</p>}
+          {(update.error || remove.error) && <p role="alert" className="mt-3 text-sm text-neutral-700">{(update.error ?? remove.error)?.message ?? 'The watchlist could not be updated.'}</p>}
         </section>
         <p className="mt-6 text-xs leading-5 text-zenith-muted">Topic monitoring checks ingested papers. Author and citation monitoring uses Semantic Scholar stable IDs and runs when ingestion executes; provider outages pause that watch’s cursor for retry. Benchmark watches accept public Hugging Face datasets tagged <code>benchmark:official</code>; the first successful poll seeds a baseline silently, and later notifications report only HF verified result observations among the top 100. HF does not provide change timestamps, and HF verification does not establish scientific validity. New matches appear in your in-app notifications. You can optionally enable email digests in <Link href="/settings" className="font-medium underline underline-offset-2">Settings</Link>.</p>
       </div>

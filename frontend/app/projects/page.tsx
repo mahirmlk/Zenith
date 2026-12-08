@@ -103,24 +103,27 @@ export default function ProjectsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <h1 className="mb-4 text-2xl font-semibold">Research Projects</h1>
+    <main className="page-shell max-w-4xl">
+      <header className="mb-10">
+        <h1 className="page-title">Projects</h1>
+        <p className="page-description">Keep papers, notes, and evidence together as a question develops.</p>
+      </header>
       <section className="mb-8" aria-labelledby="received-invitations-heading">
         <h2 id="received-invitations-heading" className="mb-3 text-lg font-semibold">Project invitations</h2>
-        {invitationError && <p className="mb-3 rounded bg-red-50 p-2 text-sm text-red-700" role="alert">{invitationError}</p>}
+        {invitationError && <p className="mb-3 rounded bg-neutral-50 p-2 text-sm text-neutral-700" role="alert">{invitationError}</p>}
         {receivedInvitations.length > 0 ? (
           <ul className="space-y-2">
             {receivedInvitations.map((invitation) => (
-              <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded border p-3">
+          <li key={invitation.id} className="surface-card flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
                   <p className="font-medium">{invitation.project_title}</p>
-                  <p className="text-sm text-gray-600">Invited as {invitation.role}; expires {new Date(invitation.expires_at).toLocaleDateString()}.</p>
+                  <p className="mt-1 text-sm text-neutral-600">Invited as {invitation.role}; expires {new Date(invitation.expires_at).toLocaleDateString()}.</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => acceptInvitation(invitation)}
                   disabled={acceptingInvitation !== null}
-                  className="rounded bg-black px-4 py-2 text-sm font-medium text-white disabled:cursor-wait disabled:opacity-60"
+                  className="min-h-10 rounded-full bg-neutral-950 px-5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-60"
                   aria-label={`Accept invitation to ${invitation.project_title}`}
                 >
                   {acceptingInvitation === invitation.id ? 'Accepting…' : 'Accept invitation'}
@@ -132,26 +135,26 @@ export default function ProjectsPage() {
           <p className="text-sm text-gray-500">No pending invitations for your verified account email.</p>
         ) : null}
       </section>
-      {error && <p className="mb-3 rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
-      <div className="mb-6 flex gap-2">
+      {error && <p className="mb-3 rounded bg-neutral-50 p-2 text-sm text-neutral-700">{error}</p>}
+      <div className="surface-card mb-8 flex flex-wrap gap-3 p-4">
         <input
           aria-label="Project title"
-          className="flex-1 rounded border px-3 py-2"
+          className="min-w-[220px] flex-1 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-200"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="New project title"
         />
-        <button className="rounded bg-black px-4 py-2 text-white" onClick={create}>
-          Create
+        <button className="min-h-11 rounded-full bg-neutral-950 px-5 text-sm font-medium text-white transition hover:bg-neutral-800" onClick={create}>
+          Create project
         </button>
       </div>
       <ul className="space-y-2">
         {projects.map((p) => (
-          <li key={p.id} className="rounded border p-3">
-            <Link href={`/projects/${encodeURIComponent(p.id)}` as Route} className="font-semibold underline-offset-4 hover:underline">
+          <li key={p.id} className="surface-card p-5 transition-colors hover:bg-neutral-50">
+            <Link href={`/projects/${encodeURIComponent(p.id)}` as Route} className="text-lg font-semibold tracking-tight text-neutral-950 underline-offset-4 hover:underline">
               {p.title}
             </Link>
-            {p.description && <p className="text-sm text-gray-600">{p.description}</p>}
+            {p.description && <p className="mt-1 text-sm text-neutral-600">{p.description}</p>}
           </li>
         ))}
       </ul>

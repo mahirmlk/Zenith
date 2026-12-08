@@ -5,12 +5,17 @@
 @layer base {
   :root {
     --font-geist: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --font-instrument: Iowan Old Style, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    --font-instrument: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-geist-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --font-plus-jakarta: Inter, ui-sans-serif, system-ui, sans-serif;
   }
   html {
     scroll-behavior: smooth;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-geist) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.045em;
   }
   body {
     @apply bg-zenith-bg text-ink-900 antialiased;
@@ -20,7 +25,68 @@
   }
 }
 
+@layer components {
+  .page-shell {
+    @apply relative mx-auto w-full px-5 pb-20 pt-32 sm:px-8 sm:pb-24 sm:pt-36;
+  }
+
+  .page-title {
+    @apply text-4xl font-semibold leading-[1.04] tracking-[-0.055em] text-neutral-950 sm:text-5xl;
+  }
+
+  .page-description {
+    @apply mt-3 max-w-2xl text-base leading-7 text-neutral-600;
+  }
+
+  .surface-card {
+    @apply rounded-2xl border border-neutral-200 bg-white;
+    transition: border-color 180ms ease-out, background-color 180ms ease-out;
+  }
+
+  .surface-card:hover {
+    border-color: rgba(23, 23, 23, 0.22);
+  }
+}
+
 @layer utilities {
+  @keyframes headline-phrase-enter {
+    from { opacity: 0; transform: translateY(0.16em); filter: blur(5px); }
+    to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  }
+
+  .headline-phrase-enter {
+    display: inline-block;
+    animation: headline-phrase-enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .headline-phrase-enter {
+      animation: none;
+    }
+  }
+
+  @keyframes paper-marquee-scroll {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+  }
+
+  .paper-marquee-track {
+    animation: paper-marquee-scroll 54s linear infinite;
+    will-change: transform;
+  }
+
+  .paper-marquee-viewport:hover .paper-marquee-track,
+  .paper-marquee-viewport:focus-within .paper-marquee-track {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .paper-marquee-track {
+      animation-play-state: paused;
+      will-change: auto;
+    }
+  }
+
   /* Halftone background pattern */
   .halftone {
     background-image: radial-gradient(circle, currentColor 1px, transparent 1px);
@@ -30,9 +96,8 @@
 
   /* Dot grid pattern */
   .dot-grid {
-    background-image: radial-gradient(circle, currentColor 0.5px, transparent 0.5px);
-    background-size: 12px 12px;
-    opacity: 0.04;
+    background-image: none;
+    opacity: 0;
   }
 
   /* Computational noise texture */
@@ -54,8 +119,8 @@
       0deg,
       transparent,
       transparent 2px,
-      rgba(10, 22, 51, 0.02) 2px,
-      rgba(10, 22, 51, 0.02) 4px
+      rgba(20, 20, 20, 0.02) 2px,
+      rgba(20, 20, 20, 0.02) 4px
     );
   }
 
@@ -81,7 +146,7 @@
 
   /* Subtle border enhancement */
   .border-refined {
-    border: 1px solid rgba(227, 232, 239, 0.8);
+    border: 1px solid rgba(229, 229, 229, 0.8);
   }
 
   /* Nav indicator animation */
@@ -129,19 +194,9 @@
   }
   .hover-lift:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 24px -4px rgba(10, 22, 51, 0.10), 0 2px 6px -2px rgba(10, 22, 51, 0.04);
+    box-shadow: 0 4px 24px -4px rgba(20, 20, 20, 0.10), 0 2px 6px -2px rgba(20, 20, 20, 0.04);
   }
 
-  /* Surface card */
-  .surface-card {
-    @apply bg-white border border-zenith-border rounded-2xl;
-    transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out;
-  }
-  .surface-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 24px -4px rgba(10, 22, 51, 0.10), 0 2px 6px -2px rgba(10, 22, 51, 0.04);
-    border-color: rgba(106, 174, 255, 0.3);
-  }
 }
 
 /* Custom scrollbar for research feel */
@@ -152,15 +207,15 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(10, 22, 51, 0.12);
+  background: rgba(20, 20, 20, 0.12);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(10, 22, 51, 0.2);
+  background: rgba(20, 20, 20, 0.2);
 }
 
 /* Selection styling */
 ::selection {
-  background: rgba(106, 174, 255, 0.2);
-  color: #0A1633;
+  background: rgba(64, 64, 64, 0.14);
+  color: #171717;
 }

@@ -83,17 +83,15 @@ export default function SettingsPage() {
   };
 
   return (
-    <main className="relative mx-auto max-w-2xl px-4 py-8 pt-28">
+    <main className="page-shell max-w-3xl">
       <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
 
       <div className="relative z-10">
         <div className="mb-8">
-          <p className="mb-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-zenith-muted">
-            Preferences
-          </p>
-          <h1 className="font-serif text-[32px] font-normal leading-[1.1] text-ink-900 lg:text-[36px]">
+          <h1 className="page-title">
             Settings
           </h1>
+          <p className="page-description">Adjust your research defaults and manage your account data.</p>
         </div>
 
         <div className="space-y-6 surface-card p-6 lg:p-8">
@@ -117,13 +115,13 @@ export default function SettingsPage() {
           </div>
 
           {saveMutation.isError && (
-            <div className="rounded-xl border border-red-200 bg-red-50/80 p-3 text-[13px] font-medium text-red-700">
+            <div className="rounded-xl border border-neutral-200 bg-neutral-50/80 p-3 text-[13px] font-medium text-neutral-700">
               Failed to save preferences. Please try again.
             </div>
           )}
 
           {saveMutation.isSuccess && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-[13px] font-medium text-emerald-700">
+            <div className="rounded-xl border border-neutral-200 bg-neutral-50/80 p-3 text-[13px] font-medium text-neutral-700">
               Preferences saved.
             </div>
           )}
@@ -152,8 +150,8 @@ export default function SettingsPage() {
               role={accountMessage.kind === 'error' ? 'alert' : 'status'}
               className={`mb-4 rounded-xl border p-3 text-[13px] font-medium ${
                 accountMessage.kind === 'error'
-                  ? 'border-red-200 bg-red-50/80 text-red-700'
-                  : 'border-emerald-200 bg-emerald-50/80 text-emerald-700'
+                  ? 'border-neutral-200 bg-neutral-50/80 text-neutral-700'
+                  : 'border-neutral-200 bg-neutral-50/80 text-neutral-700'
               }`}
             >
               {accountMessage.text}
@@ -173,18 +171,18 @@ export default function SettingsPage() {
               type="button"
               onClick={() => { setDeleteConfirmation(''); setShowDeleteConfirmation(true); setAccountMessage(null); }}
               aria-expanded={showDeleteConfirmation}
-              className="rounded-xl border border-red-200 px-4 py-2.5 text-[13px] font-semibold text-red-700 transition hover:bg-red-50"
+              className="rounded-xl border border-neutral-200 px-4 py-2.5 text-[13px] font-semibold text-neutral-700 transition hover:bg-neutral-50"
             >
               Delete account…
             </button>
           </div>
 
           {showDeleteConfirmation && (
-            <div className="mt-5 rounded-xl border border-red-200 bg-red-50/60 p-4">
-              <p className="mb-3 text-[13px] leading-6 text-red-900">
+            <div className="mt-5 rounded-xl border border-neutral-200 bg-neutral-50/60 p-4">
+              <p className="mb-3 text-[13px] leading-6 text-neutral-900">
                 This permanently removes your account and stored account data. Type <strong>DELETE</strong> to continue.
               </p>
-              <label htmlFor="delete-account-confirmation" className="mb-2 block text-[12px] font-semibold text-red-900">
+              <label htmlFor="delete-account-confirmation" className="mb-2 block text-[12px] font-semibold text-neutral-900">
                 Confirmation
               </label>
               <input
@@ -192,14 +190,14 @@ export default function SettingsPage() {
                 value={deleteConfirmation}
                 onChange={(event) => setDeleteConfirmation(event.target.value)}
                 autoComplete="off"
-                className="mb-3 w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-[14px] text-ink-900 focus:outline-none focus:ring-2 focus:ring-red-400"
+                className="mb-3 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[14px] text-ink-900 focus:outline-none focus:ring-2 focus:ring-neutral-400"
               />
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={confirmDelete}
                   disabled={deleteConfirmation !== 'DELETE' || deleteMutation.isPending || exportMutation.isPending}
-                  className="rounded-xl bg-red-700 px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-red-800 disabled:opacity-50"
+                  className="rounded-xl bg-neutral-700 px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50"
                 >
                   {deleteMutation.isPending ? 'Deleting account…' : 'Permanently delete account'}
                 </button>

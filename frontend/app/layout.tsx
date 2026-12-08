@@ -6,7 +6,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Footer } from '@/components/Footer';
 
 export const metadata: Metadata = {
-  title: 'Zenith — AI-Powered Research',
+  title: 'Zenith',
   description: 'Discover, summarise, and personalise academic research from ArXiv and HuggingFace — in seconds.',
 };
 
