@@ -2,11 +2,15 @@
 
 In-app alerts only (no email until consent/unsubscribe infra exists).
 Cadence daily|weekly; dedupe by (watch_id, paper_id) via seen set.
+Decision-linked matches (experiment-workspace §6/§7) live on
+`matches_router`: ingestion records one match per meaningful change and
+the owner dismisses or reopens it for review — decisions are never
+rewritten by new evidence.
 """
 import logging
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from dependencies import get_current_user
@@ -146,4 +150,143 @@ async def delete_watch(
         return {"status": "ok"}
     except Exception:
         logger.exception("delete_watch failed")
+        raise HTTPException(status_code=500, detail="Internal error")
+
+
+matches_router = APIRouter(prefix="/api/watch-matches", tags=["watch matches"])
+
+
+def _match_rows(response: Any) -> list[dict[str, Any]]:
+    data = getattr(response, "data", None)
+    if isinstance(data, dict):
+        return [data]
+    return [item for item in (data or []) if isinstance(item, dict)]
+
+
+@matches_router.get("")
+async def list_watch_matches(
+    user: dict[str, Any] = Depends(get_current_user),
+    supabase: Any = Depends(get_supabase),
+) -> Any:
+    """Caller's matches needing review (open by default), with question context."""
+    try:
+        response = await (
+            supabase.table("watch_matches")
+            .select("*")
+            .eq("user_id", user["user_id"])
+            .in_("status", ["pending", "notified", "reopened"])
+            .order("created_at", desc=True)
+            .limit(50)
+            .execute()
+        )
+        matches = _match_rows(response)
+    except Exception:
+        logger.exception("list_watch_matches failed")
+        raise HTTPException(status_code=500, detail="Internal error")
+
+    question_ids = list(
+        dict.fromkeys(str(m["question_id"]) for m in matches if m.get("question_id"))
+    )
+    questions_by_id: dict[str, dict[str, Any]] = {}
+    if question_ids:
+        questions_response = await (
+            supabase.table("research_questions")
+            .select("id,decision_text,status,project_id")
+            .in_("id", question_ids)
+            .execute()
+        )
+        questions_by_id = {
+            str(q["id"]): q for q in _match_rows(questions_response) if q.get("id")
+        }
+    paper_ids = list(dict.fromkeys(str(m["paper_id"]) for m in matches if m.get("paper_id")))
+    titles_by_paper: dict[str, str] = {}
+    if paper_ids:
+        papers_response = await (
+            supabase.table("papers")
+            .select("id,title")
+            .in_("id", paper_ids)
+            .execute()
+        )
+        titles_by_paper = {
+            str(p["id"]): str(p.get("title") or "")
+            for p in _match_rows(papers_response)
+            if p.get("id")
+        }
+
+    return [
+        {
+            **match,
+            "paper_title": titles_by_paper.get(str(match.get("paper_id") or "")),
+            "question_decision": (
+                questions_by_id.get(str(match.get("question_id") or ""), {}).get("decision_text")
+            ),
+            "question_status": (
+                questions_by_id.get(str(match.get("question_id") or ""), {}).get("status")
+            ),
+            "project_id": (
+                questions_by_id.get(str(match.get("question_id") or ""), {}).get("project_id")
+            ),
+        }
+        for match in matches
+    ]
+
+
+async def _set_match_status(
+    match_id: str, user_id: str, supabase: Any, status: str
+) -> dict[str, Any]:
+    loaded = await (
+        supabase.table("watch_matches")
+        .select("*")
+        .eq("id", match_id)
+        .eq("user_id", user_id)
+        .maybe_single()
+        .execute()
+    )
+    row = _match_rows(loaded)
+    if not row:
+        raise HTTPException(status_code=404, detail="Watch match not found")
+    if row[0].get("status") == status:
+        return row[0]
+    updated = await (
+        supabase.table("watch_matches")
+        .update({"status": status})
+        .eq("id", match_id)
+        .eq("user_id", user_id)
+        .execute()
+    )
+    updated_rows = _match_rows(updated)
+    return updated_rows[0] if updated_rows else {**row[0], "status": status}
+
+
+@matches_router.post("/{match_id}/dismiss")
+async def dismiss_watch_match(
+    match_id: str,
+    request: Request,
+    user: dict[str, Any] = Depends(get_current_user),
+    supabase: Any = Depends(get_supabase),
+) -> Any:
+    del request
+    try:
+        return await _set_match_status(match_id, user["user_id"], supabase, "dismissed")
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("dismiss_watch_match failed")
+        raise HTTPException(status_code=500, detail="Internal error")
+
+
+@matches_router.post("/{match_id}/reopen")
+async def reopen_watch_match(
+    match_id: str,
+    request: Request,
+    user: dict[str, Any] = Depends(get_current_user),
+    supabase: Any = Depends(get_supabase),
+) -> Any:
+    del request
+    try:
+        return await _set_match_status(match_id, user["user_id"], supabase, "reopened")
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("reopen_watch_match failed")
         raise HTTPException(status_code=500, detail="Internal error")

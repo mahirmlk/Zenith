@@ -207,6 +207,54 @@ def _mark_preprint_version_changes(
             paper["_version_change_from"] = previous_version
 
 
+def _watch_match_identity(
+    watch: dict[str, Any], paper: dict[str, Any]
+) -> tuple[str, str, str]:
+    """Classify one watch hit as a meaningful change (experiment-workspace §7).
+
+    Returns (kind, paper_revision, change_id). The change_id is stable per
+    paper revision, so re-ingesting the same revision never duplicates a
+    match, while a new arXiv version is a distinct change.
+    """
+    paper_id = str(paper.get("id") or "")
+    version = paper.get("source_version")
+    if isinstance(version, int) and version >= 1:
+        revision = f"v{version}"
+    else:
+        published = str(paper.get("published_at") or "")[:10]
+        revision = f"pub-{published}" if published else "unknown"
+    if paper.get("_version_change_from"):
+        kind = "new_version"
+    elif watch.get("project_id"):
+        kind = "comparable_study"
+    else:
+        kind = "new_paper"
+    return kind, revision, f"{kind}:{paper_id}:{revision}"
+
+
+async def _load_linked_question(supabase: Any, watch: dict[str, Any]) -> str | None:
+    """Latest open question of the watch's project, if any (read-only link)."""
+    project_id = watch.get("project_id")
+    if not project_id:
+        return None
+    try:
+        response = await (
+            supabase.table("research_questions")
+            .select("id")
+            .eq("project_id", str(project_id))
+            .eq("status", "open")
+            .order("created_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        rows = response.data or []
+        if rows and isinstance(rows[0], dict) and rows[0].get("id"):
+            return str(rows[0]["id"])
+    except Exception:
+        logger.exception("Could not load linked question for watch %s", watch.get("id"))
+    return None
+
+
 async def _notify_watchlists(
     supabase: Any,
     papers: list[dict[str, Any]],
@@ -339,6 +387,71 @@ async def _notify_watchlists(
                     .execute()
                 )
                 notified += len(matches)
+
+                # Decision-linked watch matches (experiment-workspace §6/§7):
+                # one idempotent row per meaningful change, linked to the
+                # affected open question when the watch belongs to a project.
+                # Creating matches never rewrites decisions.
+                linked_question_id = await _load_linked_question(supabase, watch)
+                match_rows: list[dict[str, Any]] = []
+                for paper in matches:
+                    kind, revision, change_id = _watch_match_identity(watch, paper)
+                    match_rows.append(
+                        {
+                            "watchlist_id": watch["id"],
+                            "user_id": watch["user_id"],
+                            "paper_id": paper["id"],
+                            "paper_revision": revision,
+                            "change_id": change_id,
+                            "kind": kind,
+                            "question_id": linked_question_id,
+                            "status": "pending",
+                        }
+                    )
+                if match_rows:
+                    await (
+                        supabase.table("watch_matches")
+                        .upsert(
+                            match_rows,
+                            on_conflict="watchlist_id,change_id",
+                            ignore_duplicates=True,
+                        )
+                        .execute()
+                    )
+                    try:
+                        linked = await (
+                            supabase.table("notifications")
+                            .select("id,paper_id")
+                            .eq("user_id", watch["user_id"])
+                            .eq("watchlist_id", watch["id"])
+                            .in_("paper_id", [str(p["id"]) for p in matches])
+                            .execute()
+                        )
+                        notification_by_paper = {
+                            str(row["paper_id"]): str(row["id"])
+                            for row in (linked.data or [])
+                            if isinstance(row, dict) and row.get("id") and row.get("paper_id")
+                        }
+                        for match_row in match_rows:
+                            notification_id = notification_by_paper.get(str(match_row["paper_id"]))
+                            if notification_id:
+                                await (
+                                    supabase.table("watch_matches")
+                                    .update(
+                                        {
+                                            "notification_id": notification_id,
+                                            "status": "notified",
+                                        }
+                                    )
+                                    .eq("watchlist_id", watch["id"])
+                                    .eq("change_id", match_row["change_id"])
+                                    .execute()
+                                )
+                    except Exception:
+                        logger.exception(
+                            "Could not link watch matches to notifications for watch %s",
+                            watch.get("id"),
+                        )
                 # Email is a separate, opt-in digest channel. Enqueue only
                 # after the corresponding in-app notification upsert succeeds.
                 from services.notification_email import enqueue_user_digest

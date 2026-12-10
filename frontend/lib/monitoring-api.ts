@@ -124,3 +124,29 @@ export function fetchNotificationPreferences(): Promise<NotificationPreferences>
 export function updateNotificationPreferences(input: Pick<NotificationPreferences, 'email_opt_in' | 'email_frequency' | 'timezone'>): Promise<NotificationPreferences> {
   return request('/api/notifications/preferences', { method: 'PUT', body: JSON.stringify(input) });
 }
+
+export interface WatchMatch {
+  id: string;
+  kind: 'new_paper' | 'new_version' | 'comparable_study';
+  status: 'pending' | 'notified' | 'dismissed' | 'reopened';
+  paper_id: string;
+  paper_title: string | null;
+  paper_revision: string;
+  question_id: string | null;
+  question_decision: string | null;
+  question_status: string | null;
+  project_id: string | null;
+  created_at: string;
+}
+
+export function fetchWatchMatches(): Promise<WatchMatch[]> {
+  return request('/api/watch-matches');
+}
+
+export function dismissWatchMatch(id: string): Promise<WatchMatch> {
+  return request(`/api/watch-matches/${encodeURIComponent(id)}/dismiss`, { method: 'POST' });
+}
+
+export function reopenWatchMatch(id: string): Promise<WatchMatch> {
+  return request(`/api/watch-matches/${encodeURIComponent(id)}/reopen`, { method: 'POST' });
+}
