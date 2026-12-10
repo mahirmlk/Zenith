@@ -6,7 +6,11 @@ from pydantic import BaseModel
 from dependencies import get_current_user
 from models.schemas import SearchRequest
 from services.llm_router import validate_model
-from services.run_store import AccountDeletionInProgressError, run_store
+from services.run_store import (
+    AccountDeletionInProgressError,
+    SearchBudgetExceededError,
+    run_store,
+)
 
 router = APIRouter(prefix="/api", tags=["search"])
 
@@ -55,6 +59,38 @@ async def search(
 
                 await enqueue(existing.run_id)
             return SearchResponse(run_id=existing.run_id)
+
+    # Atomic admission on the canonical Postgres store (experiment-workspace
+    # §7): the daily budget reservation and run creation commit in one
+    # transaction, so a rejected request leaves no pending job behind and an
+    # idempotent replay never consumes budget twice.
+    from services.run_store import PostgresRunStore, get_run_store
+
+    real_store = await get_run_store()
+    if isinstance(real_store, PostgresRunStore):
+        try:
+            state = await real_store.create_with_budget(
+                run_id,
+                req.query,
+                req.model,
+                user_id=user_id,
+                idempotency_key=idempotency_key,
+                daily_limit=get_settings().max_searches_per_day_per_user,
+            )
+        except SearchBudgetExceededError as exc:
+            raise HTTPException(status_code=429, detail="Daily search budget exceeded") from exc
+        except AccountDeletionInProgressError as exc:
+            raise HTTPException(status_code=423, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=409,
+                detail="Idempotency key reused for a different request",
+            ) from exc
+        if state.run_id == run_id and not state.started:
+            from services.job_queue import enqueue
+
+            await enqueue(state.run_id)
+        return SearchResponse(run_id=state.run_id)
 
     try:
         within_budget = await budget.consume(

@@ -116,6 +116,19 @@ def _validated_summary(parsed: dict[str, Any]) -> tuple[str, str, list[str]]:
     return tldr.strip(), difficulty, contributions
 
 
+async def _run_is_cancelled(run_id: str | None) -> bool:
+    """Cooperative cancellation check before an expensive provider call."""
+    if not run_id:
+        return False
+    try:
+        from services.run_store import run_store
+
+        state = await run_store.get(run_id)
+        return bool(state and state.status == "cancelled")
+    except Exception:
+        return False
+
+
 async def _summarise_single_paper(
     paper: dict[str, Any],
     llm: BaseChatModel,
@@ -124,6 +137,10 @@ async def _summarise_single_paper(
     billing: BillingContext,
 ) -> dict[str, Any]:
     """Summarise a single paper with concurrency control."""
+    if await _run_is_cancelled(billing.run_id):
+        # Skip the provider call entirely; the execution service discards
+        # the late result because the run is cancelled.
+        return _apply_fallback(paper, "provider_unavailable")
     messages = [
         SystemMessage(content=_get_summary_prompt()),
         HumanMessage(content=_wrap_content(paper)),

@@ -52,12 +52,10 @@ async def test_run_orchestrator_preserves_summary_provenance(monkeypatch):
             }],
         }
 
-    async def update(*_args, **_kwargs):
-        return None
-
+    # Terminal writes moved to services/run_execution.finalize (§7); the
+    # orchestrator only returns the result now.
     monkeypatch.setattr(orchestrator, "_get_graph", lambda: object())
     monkeypatch.setattr(orchestrator, "_invoke_or_resume", invoke)
-    monkeypatch.setattr(orchestrator.run_store, "update", update)
 
     result = await run_orchestrator("provenance-run", "query", callback)
 

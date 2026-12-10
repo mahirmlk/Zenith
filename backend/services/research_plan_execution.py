@@ -577,8 +577,15 @@ async def run_plan_execution(run_id: str, user_id: str, query: str) -> None:
     except PlanExecutionCancelled:
         raise
     except asyncio.TimeoutError as exc:
-        await run_store.add_event(run_id, "error", {"error_code": "plan_timeout", "message": "Research plan exceeded its time limit"})
-        await run_store.update(run_id, status="failed")
+        await run_store.finalize(
+            run_id,
+            status="failed",
+            reason="plan_timeout",
+            event_payload={
+                "error_code": "plan_timeout",
+                "message": "Research plan exceeded its time limit",
+            },
+        )
         raise PlanExecutionError("Research plan exceeded its time limit") from exc
     if not isinstance(final, dict):
         raise PlanExecutionError("Research plan returned no result")
@@ -601,7 +608,9 @@ async def run_plan_execution(run_id: str, user_id: str, query: str) -> None:
         ],
         synthesis=[SynthesisClaim.model_validate(claim) for claim in final["synthesis"]],
     )
-    await run_store.update(run_id, status="complete", results=[results.model_dump()])
-    current = await run_store.get(run_id)
-    if current is not None and current.status == "complete":
-        await run_store.add_event(run_id, "result", results.model_dump())
+    await run_store.finalize(
+        run_id,
+        status="complete",
+        results=[results.model_dump()],
+        event_payload=results.model_dump(),
+    )

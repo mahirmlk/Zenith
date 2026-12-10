@@ -158,7 +158,7 @@ async def _dequeue() -> QueueMessage:
 
 
 async def _execute_run(run_id: str) -> bool:
-    from routers.stream import _run_once
+    from services.run_execution import _run_once
     from services.run_store import run_store
 
     try:
@@ -220,7 +220,7 @@ async def _execute_run(run_id: str) -> bool:
     except Exception:
         logger.exception("Queue worker failed on run %s", run_id)
         try:
-            await run_store.update(run_id, status="failed")
+            await run_store.finalize(run_id, status="failed", reason="run_failed")
         except Exception:
             logger.exception("Could not persist failed status for run %s", run_id)
             return False
@@ -247,6 +247,25 @@ async def _ack(message: QueueMessage) -> None:
 _semaphore: asyncio.Semaphore | None = None
 
 
+async def _recover_pending_runs() -> None:
+    """Re-enqueue canonical runs whose enqueue was lost or lease expired."""
+    from services.run_store import run_store
+
+    try:
+        recoverable = getattr(run_store, "recoverable_run_ids", None)
+        if recoverable is None:
+            return
+        run_ids: list[str] = await recoverable()
+    except Exception:
+        logger.exception("Run recovery sweep failed; continuing with queue")
+        return
+    for run_id in run_ids:
+        try:
+            await enqueue(run_id)
+        except Exception:
+            logger.exception("Could not re-enqueue recovered run %s", run_id)
+
+
 async def worker_loop() -> None:
     """Consume jobs with bounded concurrency and graceful cancellation."""
     global _semaphore
@@ -259,11 +278,16 @@ async def worker_loop() -> None:
             if handled:
                 await _ack(message)
 
+    await _recover_pending_runs()
+    last_recovery = asyncio.get_event_loop().time()
     try:
         while True:
             try:
                 message = await _dequeue()
             except asyncio.TimeoutError:
+                if asyncio.get_event_loop().time() - last_recovery > 60:
+                    await _recover_pending_runs()
+                    last_recovery = asyncio.get_event_loop().time()
                 continue
             except asyncio.CancelledError:
                 raise
