@@ -182,3 +182,16 @@ This proposal is adopted as the active plan on branch `codex/shipment-readiness`
 This proposal was written against commit `797c9e4` (`main`). Reconciliation against the shipment-readiness branch found several §2 findings already fixed there and **not** re-implemented: project detail pages are linked from the project list (`frontend/app/projects/page.tsx`), project research already resolves attached `project_sources` instead of the global corpus (`backend/routers/research.py::_papers_for_request`), watchlists already honour `enabled` and cadence (`backend/services/ingestion.py::_notify_watchlists`), graph exceptions no longer fall through to a complete result (`backend/agents/orchestrator.py::run_orchestrator`), SSE streaming is already replay-only with cursor-based replay and Authorization-header auth (`backend/routers/stream.py`), and durable Postgres run rows/checkpoints already exist (migrations 0008/0019). Remaining §2/§4/§7 gaps are tracked by the delivery branches in §8 (`test/research-baseline`, `feat/project-sources`, `refactor/run-lifecycle`, `feat/evidence-comparison`, `feat/experiment-decisions`, `feat/decision-watchlists`), merged back to the integration branch and retained after merge. Migration numbers continue from the current head (0035 onward); the 0001–0006 runbook note in §6 is superseded by `docs/MIGRATIONS_RUNBOOK.md`.
 
 One deliberate deviation: §4 rule 2 asks to extend `backend/services/firecrawl.py` for permitted full text. Hosted crawling stays fail-closed (see `docs/STATUS.md` release blocker 9) because redirect/egress cannot be constrained; permitted full text is ingested instead from project-uploaded PDFs, abstracts, and licence-gated public arXiv sources into versioned chunks.
+
+## Delivery tracker
+
+Branches are cut from `codex/shipment-readiness`, merged back with merge commits, and retained locally and on the remote after merge.
+
+- [x] Phase 0 · `docs/adopt-experiment-workspace` — `update.md` deleted, this file adopted, pushed and merged (`25cb3aa`, merge `8340d1d`)
+- [x] Phase 1 · `test/research-baseline` — pipeline eval harness, synthetic demo, deterministic comparison/evaluation services, recorded baseline (`evals/reports/pipeline_baseline_v1.json`; gate pending value-cell fix in Phase 4)
+- [ ] Phase 2 · `feat/project-sources` — questions API, feed/paper “Add to project”, multi-select compare, unified role policy
+- [ ] Phase 3 · `refactor/run-lifecycle` — execution service out of `stream.py`, atomic Postgres claim/lease/attempts, budget+run transaction, cancellation
+- [ ] Phase 4 · `feat/evidence-comparison` — `paper_versions`/`evidence_chunks`/`claims`, FTS+pgvector RRF retrieval, comparison rules, evidence drawer, corrections
+- [ ] Phase 5 · `feat/experiment-decisions` — frozen plans, result import, pass/fail/inconclusive evaluation, decision history, Markdown/JSON export, demo loop
+- [ ] Phase 6 · `feat/decision-watchlists` — `watch_matches`, scheduled change alerts linked to questions/decisions, dismiss/reopen workflow
+- [ ] Phase 7 · `maintenance/experiment-docs` — STATUS/PLAN/README/API/runbook alignment and full verification (backend/frontend/evals/Docker, staging gates reported honestly, never faked)

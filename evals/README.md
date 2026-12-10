@@ -41,3 +41,30 @@ until the token-boundary bug is fixed. The small corpus remains a smoke check,
 not a human-calibrated relevance benchmark.
 
 Run: `python evals/runners/run_evals.py`
+
+## Pipeline evaluation baseline (experiment-workspace §8)
+
+`evals/datasets/experiment_questions_v1.jsonl` (34 cases: answerable,
+unanswerable, conflicting, abstract-only, older-source, incompatible-protocol,
+and experiment-decision) runs against the clearly synthetic frozen corpus in
+`evals/fixtures/synthetic_corpus.json` plus 45 deterministically generated
+newer-dated fillers. `evals/runners/run_pipeline_evals.py` feeds only inputs
+(question + eligible scope) through the real retrieval, extractive-claim,
+comparison-rule (`backend/services/comparison_rules.py`), and
+experiment-evaluation (`backend/services/experiment_evaluation.py`) code, then
+scores artifacts against the separately stored answer key. A legacy variant
+(newest-50 candidate window; winner = largest value ignoring conditions) is
+reported alongside the fixed path.
+
+Baseline `evals/reports/pipeline_baseline_v1.json` (2026-12-10): corpus-wide
+Recall@5 1.000 vs legacy newest-50 0.615 (older-source legacy recall 0.000);
+legacy declares a false winner in 9/9 conflicting/incompatible cases vs 0 for
+the comparison rules; abstentions 6/6; fabricated citations 0; value-cell
+accuracy 0.800 (two cases miss the current extractor's 0.34 coverage
+threshold — tracked for the evidence-comparison phase). Default mode is
+non-gating and exits 0; `--gate` enforces the proposed §8 gates (zero
+fabricated citations, zero false winners, all abstentions correct, value-cell
+accuracy ≥ 0.90, experiment decisions exact) and currently fails only on
+value-cell accuracy. CI runs the baseline mode.
+
+Run: `python evals/runners/run_pipeline_evals.py` (add `--gate` to enforce).

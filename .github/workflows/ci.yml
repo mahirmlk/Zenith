@@ -44,6 +44,9 @@ jobs:
       - name: Watchlist notification eval (update.md §12)
         working-directory: .
         run: uv run --project backend --locked python evals/runners/run_watchlist_evals.py
+      - name: Pipeline eval baseline (experiment-workspace §8, non-gating)
+        working-directory: .
+        run: uv run --project backend --locked python evals/runners/run_pipeline_evals.py
 
   frontend:
     runs-on: ubuntu-latest
