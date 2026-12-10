@@ -11,6 +11,7 @@ import {
   fetchNotifications,
   fetchNotificationPreferences,
   fetchWatchedProjects,
+  fetchWatchMatches,
   fetchWatchlists,
   markNotificationRead,
   markNotificationsRead,
@@ -21,12 +22,15 @@ import {
 vi.mock('@/lib/monitoring-api', () => ({
   createWatchlist: vi.fn(),
   deleteWatchlist: vi.fn(),
+  dismissWatchMatch: vi.fn(),
   fetchNotifications: vi.fn(),
   fetchNotificationPreferences: vi.fn(),
   fetchWatchedProjects: vi.fn(),
+  fetchWatchMatches: vi.fn(),
   fetchWatchlists: vi.fn(),
   markNotificationRead: vi.fn(),
   markNotificationsRead: vi.fn(),
+  reopenWatchMatch: vi.fn(),
   updateWatchlist: vi.fn(),
   updateNotificationPreferences: vi.fn(),
 }));
@@ -39,7 +43,10 @@ function renderWithQuery(ui: React.ReactNode) {
 }
 
 describe('monitoring pages', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchWatchMatches).mockResolvedValue([]);
+  });
 
   it('creates a topic watchlist with its selected cadence', async () => {
     vi.mocked(fetchWatchlists).mockResolvedValue([]);

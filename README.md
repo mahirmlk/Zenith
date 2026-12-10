@@ -33,6 +33,7 @@ Zenith brings paper discovery, evidence-backed reading, and research organizatio
 | Citation graph | Uses cached Semantic Scholar citation edges with deterministic graph layout. |
 | Durable research runs | Streams agent progress with SSE and persists events for replay after reconnect. Idempotency keys prevent duplicate run creation; owners can inspect and cancel runs. |
 | Shared projects | Organizes papers, notes, and uploaded PDFs with owner/editor/viewer roles, invitations, and soft deletion. |
+| Experiment decisions | Saved research questions pin one claim, freeze an exactly-exported test plan (Markdown/JSON), import local measurements scored pass/fail/inconclusive against the frozen rule, and record an append-only adopt/defer/reject/inconclusive decision. A clearly labelled synthetic demo runs the whole loop without provider calls. |
 | Page-level evidence | Retrieves exact PDF page spans with offsets and provenance, filters instruction-like source text, and returns citations that can be checked against the source. |
 | Cross-paper research | Provides evidence maps, answers, and heuristic comparisons. Paper rows use abstracts; project PDFs appear as separately cited document evidence. Optional synthesis is provisional and disabled by default. |
 | Paper-to-code planning | Extracts facts from exact abstract spans, flags missing reproduction details, and exports a Markdown plan. Suggested repositories are unverified; arbitrary code execution is disabled. |

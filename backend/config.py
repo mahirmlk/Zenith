@@ -5,10 +5,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
     openrouter_api_key: str = ""
-    anthropic_api_key: str = ""
     openai_api_key: str = ""
-    google_api_key: str = ""
-    mistral_api_key: str = ""
 
     semantic_scholar_api_key: str = ""
     github_token: str = ""

@@ -426,3 +426,29 @@ Production rate limiting uses Redis and fails closed when required shared
 infrastructure is unavailable. Default and endpoint-specific limits are
 defined in `backend/middleware/rate_limit.py`; search also enforces a shared
 per-user daily budget when Redis is enabled.
+
+## Experiment workspace
+
+| Endpoint | Behavior |
+|---|---|
+| `POST /api/projects/{id}/questions` | Save a research question (decision, optional baseline, target metric, dataset, constraints). Editors/owners only; unknowns stay null. |
+| `GET /api/projects/{id}/questions` | List project questions (members). |
+| `GET /api/questions/{id}` | Question with source count, claims, latest investigation run (status, stop reason, gaps, result), and decision history. |
+| `PATCH /api/questions/{id}` | Update question fields/status (editors/owners). |
+| `POST /api/questions/{id}/runs` | Queue a bounded investigation of the project's sources (202 + run id; `Idempotency-Key` supported). Resolve scope once, retrieve over versioned chunks, extract excerpt-verified candidates, compare deterministically, report gaps. Progress/results use the existing run status/events/SSE/cancel routes. |
+| `GET /api/claims/{id}/evidence` | Exact supporting excerpts with locators, re-verified against stored chunk text (members). |
+| `POST /api/claims/{id}/reviews` | Confirm, correct (preserving the original value), or dispute a claim (editors/owners). |
+| `POST /api/questions/{id}/plans` | Freeze a new immutable plan revision from one claim (criteria frozen; user choices vs suggested steps labelled). |
+| `GET /api/questions/{id}/plans` | List frozen plan revisions (members). |
+| `GET /api/plans/{id}/export?format=json\|md` | Export the exact frozen revision as a JSON manifest (schema_version 1) or a Markdown plan/decision report. |
+| `POST /api/plans/{id}/results` | Import measurements (manual fields via the UI or a validated JSON file). Metric/unit mismatches are rejected (422), duplicates by import hash conflict (409), missing measurements score inconclusive. Scoring is deterministic; significance is never claimed. |
+| `POST /api/questions/{id}/decisions` | Append an adopt/defer/reject/inconclusive decision with a reason. Decisions are never rewritten by later evidence. |
+| `POST /api/projects/{id}/demo` | Seed the clearly labelled synthetic demo (question, investigation, frozen plan, scored import) without provider calls. |
+| `GET /api/watch-matches` | Open watch matches needing review, linked to the affected question/decision (owner-scoped). |
+| `POST /api/watch-matches/{id}/dismiss` / `reopen` | Dismiss or reopen a match for review (owner-scoped, idempotent). |
+
+Attaching a paper that only exists in feed/search results persists it first:
+`POST /api/projects/{id}/sources` accepts an optional `paper` payload
+(checked against `paper_id`) which is inserted with ignore-duplicates
+semantics before linking. Bookmarks (`user_papers`) remain distinct from
+project sources.

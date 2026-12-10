@@ -44,12 +44,12 @@ Paths below refer to the reviewed commit. Prioritize observable behavior over fe
 
 ## 3. The user experience
 
-- [ ] **Discover.** Keep quick search fast. Add “Add to project” and multi-select “Compare” to the feed and paper detail. Distinguish bookmarking from adding a source. Persist a paper discovered by live search before linking it to a project.
-- [ ] **Start a question.** Open `/projects/[id]` from the list. Ask for the decision, baseline, target metric, dataset and optional constraints such as CPU, RAM, time and cost. Accept unknowns. Offer the demo without requiring provider calls.
-- [ ] **Inspect evidence.** Use one table with methods as rows and dataset, split, metric, baseline, result, compute, limitations and code provenance as columns. Clicking a value opens the source at its section, page or table. Show “abstract only”, “not reported” and “extraction failed” separately. Allow corrections with author, timestamp and original value.
-- [ ] **Choose a test.** Pin one claim. Present the published setup and the smallest useful local test side by side. Highlight substitutions and what each one prevents the user from concluding. Let the user edit and freeze the success rule.
-- [ ] **Record an outcome.** Accept manual entry or a validated JSON file. Show measurements, deviations, pass/fail by criterion and remaining uncertainty. Let the engineer save adopt, defer, reject or inconclusive with a reason. Export a Markdown decision report linking back to sources and a machine-readable experiment manifest.
-- [ ] **Return later.** Reopen the last decision, unresolved gaps and relevant changes. A new paper may trigger review. It must never rewrite an accepted decision automatically.
+- [x] **Discover.** Keep quick search fast. Add “Add to project” and multi-select “Compare” to the feed and paper detail. Distinguish bookmarking from adding a source. Persist a paper discovered by live search before linking it to a project.
+- [x] **Start a question.** Open `/projects/[id]` from the list. Ask for the decision, baseline, target metric, dataset and optional constraints such as CPU, RAM, time and cost. Accept unknowns. Offer the demo without requiring provider calls.
+- [x] **Inspect evidence.** Use one table with methods as rows and dataset, split, metric, baseline, result, compute, limitations and code provenance as columns. Clicking a value opens the source at its section, page or table. Show “abstract only”, “not reported” and “extraction failed” separately. Allow corrections with author, timestamp and original value.
+- [x] **Choose a test.** Pin one claim. Present the published setup and the smallest useful local test side by side. Highlight substitutions and what each one prevents the user from concluding. Let the user edit and freeze the success rule.
+- [x] **Record an outcome.** Accept manual entry or a validated JSON file. Show measurements, deviations, pass/fail by criterion and remaining uncertainty. Let the engineer save adopt, defer, reject or inconclusive with a reason. Export a Markdown decision report linking back to sources and a machine-readable experiment manifest.
+- [x] **Return later.** Reopen the last decision, unresolved gaps and relevant changes. A new paper may trigger review. It must never rewrite an accepted decision automatically.
 
 Use the existing Next.js components and TanStack Query. Move project requests into the typed API client in `frontend/lib/api.ts`. Keep filters in the URL. Support keyboard navigation, a stacked mobile evidence view, retry for failed sources, and persistent progress after refresh. Keep the citation graph as a way to find missing baselines or follow-up work.
 
@@ -141,12 +141,12 @@ Route existing research answer, compare and implementation endpoints through the
 
 ## 7. Make long investigations reliable
 
-- [ ] Move execution out of `backend/routers/stream.py`. Both its event generator and `backend/services/job_queue.py` currently attempt to start work. The worker imports the stream router. Move execution into a shared service called only by the worker. Make SSE read-only.
-- [ ] Replace the Redis read-then-write start flag and destructive queue pop as the basis of ownership. Claim queued Postgres rows atomically with a renewable lease, bounded worker capacity and attempt limit. Reject writes from expired attempts. Recover abandoned work from the last completed step. Make artifact writes idempotent.
-- [ ] In `backend/routers/search.py`, reserve shared budget and create the queued run in one transaction. The current code creates state before budget approval and uses an in-process counter. A rejected request must leave no pending job. Reusing a key with different inputs returns a conflict.
-- [ ] Check cancellation before each expensive call and before finalization. Write terminal state and final event together. Enforce a single terminal transition. Persist partial results with clear source failures. Test checkpoint restore after a process restart.
-- [ ] Replay events after the last acknowledged sequence. Encode payloads as JSON, surface client parse errors and deduplicate events on reconnect. Replace process-local stream sessions with shared short-lived sessions for multiple API replicas.
-- [ ] Move watch matching into a retryable scheduled job. Honor enabled state, cadence and last check. Notify once per meaningful change, such as a corrected result, missing baseline now available or a new comparable study. Show the affected decision and let the user dismiss or reopen it.
+- [x] Move execution out of `backend/routers/stream.py`. Both its event generator and `backend/services/job_queue.py` currently attempt to start work. The worker imports the stream router. Move execution into a shared service called only by the worker. Make SSE read-only.
+- [x] Replace the Redis read-then-write start flag and destructive queue pop as the basis of ownership. Claim queued Postgres rows atomically with a renewable lease, bounded worker capacity and attempt limit. Reject writes from expired attempts. Recover abandoned work from the last completed step. Make artifact writes idempotent.
+- [x] In `backend/routers/search.py`, reserve shared budget and create the queued run in one transaction. The current code creates state before budget approval and uses an in-process counter. A rejected request must leave no pending job. Reusing a key with different inputs returns a conflict.
+- [x] Check cancellation before each expensive call and before finalization. Write terminal state and final event together. Enforce a single terminal transition. Persist partial results with clear source failures. Test checkpoint restore after a process restart.
+- [x] Replay events after the last acknowledged sequence. Encode payloads as JSON, surface client parse errors and deduplicate events on reconnect. Replace process-local stream sessions with shared short-lived sessions for multiple API replicas.
+- [x] Move watch matching into a retryable scheduled job. Honor enabled state, cadence and last check. Notify once per meaningful change, such as a corrected result, missing baseline now available or a new comparable study. Show the affected decision and let the user dismiss or reopen it.
 
 ## 8. Delivery order and release gates
 
