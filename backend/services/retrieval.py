@@ -46,6 +46,46 @@ def query_entities(text: str) -> set[str]:
     return entities
 
 
+def bm25_scores_texts(query: str, texts: list[str], k1: float = 1.5, b: float = 0.75) -> list[float]:
+    """BM25 over raw texts (chunk-level retrieval, experiment-workspace §4.3)."""
+    q = sorted(query_terms(query))
+    if not q or not texts:
+        return [0.0] * len(texts)
+    doc_tokens = [tokenize(t) for t in texts]
+    avgdl = sum(len(t) for t in doc_tokens) / max(len(doc_tokens), 1)
+    df: Counter[str] = Counter()
+    for toks in doc_tokens:
+        df.update(set(toks))
+    scores = []
+    for toks in doc_tokens:
+        tf = Counter(toks)
+        dl = len(toks) or 1
+        score = 0.0
+        for term in set(q):
+            f = tf.get(term, 0)
+            if not f:
+                continue
+            idf = math.log(1 + (len(texts) - df[term] + 0.5) / (df[term] + 0.5))
+            score += idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * dl / avgdl))
+        scores.append(score)
+    return scores
+
+
+def reciprocal_rank_fusion(
+    rankings: list[list[str]], k: int = 60
+) -> list[tuple[str, float]]:
+    """Merge ranked id lists by reciprocal rank fusion (stable tie-break by id)."""
+    fused: dict[str, float] = {}
+    for ranking in rankings:
+        seen: set[str] = set()
+        for rank, item_id in enumerate(ranking):
+            if item_id in seen:
+                continue
+            seen.add(item_id)
+            fused[item_id] = fused.get(item_id, 0.0) + 1.0 / (k + rank + 1)
+    return sorted(fused.items(), key=lambda item: (-item[1], item[0]))
+
+
 def bm25_scores(query: str, docs: list[dict[str, Any]], k1: float = 1.5, b: float = 0.75) -> list[float]:
     """BM25 score per doc (docs have title+abstract)."""
     q = sorted(query_terms(query))
@@ -88,9 +128,19 @@ def hybrid_rank(
     docs: list[dict[str, Any]],
     vector_scores: list[float] | None = None,
 ) -> list[dict[str, Any]]:
-    """Return docs with `score` attached, sorted descending."""
+    """Return docs with `score` attached, sorted descending.
+
+    Zero-score rows are dropped (experiment-workspace §4.3): an empty result
+    is the honest abstention signal, not a list of irrelevant papers. The
+    keep/drop decision uses raw BM25/vector scores, since fused min-max
+    normalization would otherwise discard the least-relevant relevant doc.
+    """
     bm25 = bm25_scores(query, docs)
     vector = vector_scores if vector_scores is not None else [0.0] * len(docs)
     fused = hybrid_fuse(bm25, vector)
-    ranked = [{**d, "score": s} for d, s in zip(docs, fused)]
+    ranked = [
+        {**d, "score": s}
+        for d, s, b, v in zip(docs, fused, bm25, vector)
+        if b > 0 or v > 0
+    ]
     return sorted(ranked, key=lambda d: d["score"], reverse=True)

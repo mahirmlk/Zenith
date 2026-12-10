@@ -442,9 +442,85 @@ export interface ResearchQuestion {
 export interface QuestionDetail {
   question: ResearchQuestion;
   project_source_count: number;
+  claims: QuestionClaimSummary[];
+  latest_investigation_run: LatestInvestigationRun | null;
   evidence: unknown[];
   decisions: unknown[];
   open_gaps: string[];
+}
+
+export interface QuestionClaimSummary {
+  id: string;
+  claim_text: string;
+  value_numeric: number | null;
+  unit: string | null;
+  condition: Record<string, unknown>;
+  provenance: string;
+  status: string;
+  paper_id: string | null;
+  chunk_id: string | null;
+  created_at: string;
+}
+
+export interface InvestigationRow {
+  paper_id: string | null;
+  document_id: string | null;
+  title: string;
+  status: 'reported' | 'abstract_only' | 'not_reported' | 'extraction_failed';
+  value: number | null;
+  unit: string | null;
+  condition: Record<string, unknown>;
+  claim_id: string | null;
+  chunk_id: string | null;
+  evidence_status: string;
+}
+
+export interface InvestigationResult {
+  question_id: string;
+  stop_reason: string;
+  retrieval_modes: string[];
+  rounds: number;
+  gaps: string[];
+  winner: {
+    winner_paper_id: string | null;
+    winner_method: string | null;
+    reason: string;
+    comparable_paper_ids: string[];
+    mismatches: Record<string, string[]>;
+  } | null;
+  rows: InvestigationRow[];
+  claims_persisted: number;
+  withheld: number;
+}
+
+export interface LatestInvestigationRun {
+  run_id: string;
+  status: string;
+  stop_reason: string | null;
+  gaps: string[];
+  result: InvestigationResult | null;
+}
+
+export interface ClaimEvidenceItem {
+  id: string;
+  chunk_id: string;
+  paper_id: string | null;
+  paper_title: string | null;
+  excerpt: string;
+  locator: Record<string, unknown>;
+  relation: string;
+  verified: boolean;
+}
+
+export interface ClaimEvidence {
+  claim_id: string;
+  claim_text: string;
+  value_numeric: number | null;
+  unit: string | null;
+  condition: Record<string, unknown>;
+  provenance: string;
+  status: string;
+  evidence: ClaimEvidenceItem[];
 }
 
 export interface CreateQuestionInput {
@@ -516,6 +592,40 @@ export async function updateQuestion(
   return apiJson<ResearchQuestion>(`/api/questions/${encodeURIComponent(questionId)}`, {
     method: 'PATCH',
     body: JSON.stringify(patch),
+  });
+}
+
+export async function runQuestionInvestigation(
+  questionId: string,
+): Promise<{ run_id: string; status: string }> {
+  return apiJson<{ run_id: string; status: string }>(
+    `/api/questions/${encodeURIComponent(questionId)}/runs`,
+    { method: 'POST', body: JSON.stringify({}) },
+  );
+}
+
+export async function fetchRunStatus(runId: string): Promise<{ run_id: string; status: string }> {
+  return apiJson<{ run_id: string; status: string }>(
+    `/api/runs/${encodeURIComponent(runId)}`,
+  );
+}
+
+export async function fetchClaimEvidence(claimId: string): Promise<ClaimEvidence> {
+  return apiJson<ClaimEvidence>(`/api/claims/${encodeURIComponent(claimId)}/evidence`);
+}
+
+export async function reviewClaim(
+  claimId: string,
+  review: {
+    action: 'confirm' | 'correct' | 'dispute';
+    note?: string | null;
+    corrected_value?: number | null;
+    corrected_unit?: string | null;
+  },
+): Promise<{ id: string; claim_id: string; action: string; status_after: string; created_at: string }> {
+  return apiJson(`/api/claims/${encodeURIComponent(claimId)}/reviews`, {
+    method: 'POST',
+    body: JSON.stringify(review),
   });
 }
 

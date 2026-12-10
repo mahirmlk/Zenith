@@ -1,14 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createQuestion,
   fetchQuestion,
+  fetchRunStatus,
   listQuestions,
+  runQuestionInvestigation,
   type ResearchQuestion,
 } from '@/lib/api';
+import { EvidenceComparisonTable } from '@/components/EvidenceComparisonTable';
+import { EvidenceDrawer } from '@/components/EvidenceDrawer';
 
 interface QuestionPanelProps {
   projectId: string;
@@ -28,6 +32,8 @@ const labelClass = 'block text-xs font-semibold uppercase tracking-wide text-zen
 export function QuestionPanel({ projectId, canWrite }: QuestionPanelProps) {
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
+  const [drawerClaimId, setDrawerClaimId] = useState<string | null>(null);
   const [decision, setDecision] = useState('');
   const [baseline, setBaseline] = useState('');
   const [metricName, setMetricName] = useState('');
@@ -49,6 +55,47 @@ export function QuestionPanel({ projectId, canWrite }: QuestionPanelProps) {
     queryFn: () => fetchQuestion(selectedId as string),
     enabled: Boolean(selectedId),
   });
+
+  const latestRun = detailQuery.data?.latest_investigation_run ?? null;
+  const pollingRunId =
+    activeRunId ??
+    (latestRun && (latestRun.status === 'pending' || latestRun.status === 'running')
+      ? latestRun.run_id
+      : null);
+
+  const runMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedId) throw new Error('No question selected');
+      return runQuestionInvestigation(selectedId);
+    },
+    onSuccess: (started) => {
+      setActiveRunId(started.run_id);
+      void queryClient.invalidateQueries({ queryKey: ['question', selectedId] });
+    },
+  });
+
+  useEffect(() => {
+    if (!pollingRunId) return;
+    let cancelled = false;
+    const timer = window.setInterval(async () => {
+      try {
+        const status = await fetchRunStatus(pollingRunId);
+        if (cancelled) return;
+        if (['complete', 'failed', 'cancelled'].includes(status.status)) {
+          window.clearInterval(timer);
+          setActiveRunId(null);
+          void queryClient.invalidateQueries({ queryKey: ['question', selectedId] });
+          void queryClient.invalidateQueries({ queryKey: ['questions', projectId] });
+        }
+      } catch {
+        // Keep polling; transient failures surface on the next tick.
+      }
+    }, 1500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [pollingRunId, selectedId, projectId, queryClient]);
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -270,7 +317,7 @@ export function QuestionPanel({ projectId, canWrite }: QuestionPanelProps) {
             </div>
             <div>
               <dt className="text-zenith-muted">Evidence records</dt>
-              <dd className="font-semibold text-ink-900">{detailQuery.data.evidence.length}</dd>
+              <dd className="font-semibold text-ink-900">{detailQuery.data.claims.length}</dd>
             </div>
             <div>
               <dt className="text-zenith-muted">Decisions</dt>
@@ -285,6 +332,47 @@ export function QuestionPanel({ projectId, canWrite }: QuestionPanelProps) {
               </dd>
             </div>
           </dl>
+
+          {canWrite && (
+            <button
+              type="button"
+              onClick={() => runMutation.mutate()}
+              disabled={runMutation.isPending || Boolean(pollingRunId)}
+              className="mt-3 rounded-xl bg-ink-900 px-4 py-2 text-sm font-semibold text-white shadow-button transition hover:bg-ink-800 disabled:opacity-50"
+            >
+              {pollingRunId ? 'Investigating…' : 'Run investigation'}
+            </button>
+          )}
+          {latestRun && (
+            <p className="mt-2 text-[12px] text-zenith-muted" role="status">
+              Last run: {latestRun.status}
+              {latestRun.stop_reason ? ` · stopped: ${latestRun.stop_reason}` : ''}
+              {latestRun.result ? ` · retrieval: ${latestRun.result.retrieval_modes.join('+')}` : ''}
+            </p>
+          )}
+          {runMutation.isError && (
+            <p role="alert" className="mt-2 text-sm font-medium text-red-700">
+              Could not start the investigation. Please try again.
+            </p>
+          )}
+
+          <EvidenceComparisonTable
+            rows={latestRun?.result?.rows ?? []}
+            baseline={detailQuery.data.question.baseline}
+            winnerPaperId={latestRun?.result?.winner?.winner_paper_id ?? null}
+            winnerReason={latestRun?.result?.winner?.reason ?? null}
+            mismatches={latestRun?.result?.winner?.mismatches ?? {}}
+            onOpenEvidence={setDrawerClaimId}
+          />
+
+          <EvidenceDrawer
+            claimId={drawerClaimId}
+            canWrite={canWrite}
+            onClose={() => setDrawerClaimId(null)}
+            onReviewed={() => {
+              void queryClient.invalidateQueries({ queryKey: ['question', selectedId] });
+            }}
+          />
         </div>
       )}
       {selectedId && detailQuery.isLoading && (

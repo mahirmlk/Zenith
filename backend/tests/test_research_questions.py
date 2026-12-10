@@ -61,6 +61,10 @@ class FakeQuery:
         self.is_single = True
         return self
 
+    def limit(self, count: int) -> "FakeQuery":
+        self.range_bounds = (0, count - 1)
+        return self
+
     def order(self, key: str, desc: bool = False) -> "FakeQuery":
         self.order_key = key
         self.order_desc = desc

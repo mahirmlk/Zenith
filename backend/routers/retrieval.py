@@ -179,25 +179,40 @@ async def hybrid_search(
                 key=lambda row: (str(row.get("source_type") or ""), str(row.get("id") or "")),
             )
         else:
-            papers = await (
-                supabase.table("papers")
-                .select(PAPER_FIELDS)
-                .order("published_at", desc=True)
-                .range(0, 199)
-                .execute()
-            )
-            docs = [
-                {**row, "source_type": "paper"}
-                for row in (papers.data or [])
-                if isinstance(row, dict) and row.get("id")
-            ]
+            # Corpus-wide scan in bounded pages (experiment-workspace §4.3):
+            # candidates are no longer limited to the newest 200 papers, so
+            # older relevant papers remain reachable. Zero-score rows are
+            # dropped by hybrid_rank, yielding an honest empty result.
+            docs = []
+            seen_ids: set[str] = set()
+            for offset in range(0, 1000, 200):
+                papers = await (
+                    supabase.table("papers")
+                    .select(PAPER_FIELDS)
+                    .order("published_at", desc=True)
+                    .range(offset, offset + 199)
+                    .execute()
+                )
+                batch = [
+                    row for row in (papers.data or [])
+                    if isinstance(row, dict) and row.get("id")
+                ]
+                for row in batch:
+                    if str(row["id"]) not in seen_ids:
+                        seen_ids.add(str(row["id"]))
+                        docs.append({**row, "source_type": "paper"})
+                if len(batch) < 200:
+                    break
         ranked = hybrid_rank(body.query, docs)[: body.limit]
         for result in ranked:
             if result.get("source_type") == "pdf_page":
                 # `abstract` is an internal ranking field holding the matched
                 # sentence; expose it only once, as the exact `snippet` span.
                 result.pop("abstract", None)
-        return {"results": ranked}
+        return {
+            "results": ranked,
+            "retrieval_mode": "bm25_project_scope" if body.project_id else "bm25_corpus_scan",
+        }
     except HTTPException:
         raise
     except Exception:
