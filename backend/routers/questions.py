@@ -337,12 +337,23 @@ async def get_question(
         )
         break
 
+    decisions_response = await (
+        supabase.table("decisions")
+        .select("*")
+        .eq("question_id", str(question_id))
+        .order("created_at", desc=True)
+        .limit(20)
+        .execute()
+    )
+    decision_rows = _rows(decisions_response)
+
     return QuestionDetailResponse(
         question=ResearchQuestionResponse.model_validate(row),
         project_source_count=len(_rows(sources)),
         claims=claims,
         latest_investigation_run=latest_run,
         evidence=[c.model_dump(mode="json") for c in claims],
+        decisions=decision_rows,
         open_gaps=latest_run.gaps if latest_run else [],
     )
 

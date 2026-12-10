@@ -86,10 +86,20 @@ def apply_rate_limits(app):  # type: ignore[no-untyped-def]
         ):
             route.endpoint = limiter.limit("20/minute")(route.endpoint)
         elif (
-            route.path.startswith("/api/questions/")
-            and route.path.endswith("/runs")
+            (
+                route.path.startswith("/api/questions/")
+                or route.path.startswith("/api/plans/")
+                or route.path.startswith("/api/projects/")
+            )
             and route.methods
             and "POST" in route.methods
+            and (
+                route.path.endswith("/runs")
+                or route.path.endswith("/results")
+                or route.path.endswith("/decisions")
+                or route.path.endswith("/plans")
+                or route.path.endswith("/demo")
+            )
         ) or (
             route.path.startswith("/api/claims/")
             and route.methods

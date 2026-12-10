@@ -8,11 +8,13 @@ import {
   fetchQuestion,
   fetchRunStatus,
   listQuestions,
+  loadDemo,
   runQuestionInvestigation,
   type ResearchQuestion,
 } from '@/lib/api';
 import { EvidenceComparisonTable } from '@/components/EvidenceComparisonTable';
 import { EvidenceDrawer } from '@/components/EvidenceDrawer';
+import { ExperimentPanel } from '@/components/ExperimentPanel';
 
 interface QuestionPanelProps {
   projectId: string;
@@ -71,6 +73,15 @@ export function QuestionPanel({ projectId, canWrite }: QuestionPanelProps) {
     onSuccess: (started) => {
       setActiveRunId(started.run_id);
       void queryClient.invalidateQueries({ queryKey: ['question', selectedId] });
+    },
+  });
+
+  const demoMutation = useMutation({
+    mutationFn: async () => loadDemo(projectId),
+    onSuccess: (seeded) => {
+      setSelectedId(seeded.question_id);
+      void queryClient.invalidateQueries({ queryKey: ['questions', projectId] });
+      void queryClient.invalidateQueries({ queryKey: ['question', seeded.question_id] });
     },
   });
 
@@ -343,6 +354,16 @@ export function QuestionPanel({ projectId, canWrite }: QuestionPanelProps) {
               {pollingRunId ? 'Investigating…' : 'Run investigation'}
             </button>
           )}
+          {canWrite && !latestRun && detailQuery.data.claims.length === 0 && (
+            <button
+              type="button"
+              onClick={() => demoMutation.mutate()}
+              disabled={demoMutation.isPending}
+              className="ml-2 mt-3 rounded-xl border border-zenith-border px-4 py-2 text-sm font-semibold text-ink-900 hover:bg-zenith-surface disabled:opacity-50"
+            >
+              {demoMutation.isPending ? 'Loading demo…' : 'Load synthetic demo'}
+            </button>
+          )}
           {latestRun && (
             <p className="mt-2 text-[12px] text-zenith-muted" role="status">
               Last run: {latestRun.status}
@@ -363,6 +384,14 @@ export function QuestionPanel({ projectId, canWrite }: QuestionPanelProps) {
             winnerReason={latestRun?.result?.winner?.reason ?? null}
             mismatches={latestRun?.result?.winner?.mismatches ?? {}}
             onOpenEvidence={setDrawerClaimId}
+          />
+
+          <ExperimentPanel
+            questionId={selectedId}
+            canWrite={canWrite}
+            claims={detailQuery.data.claims}
+            decisions={detailQuery.data.decisions}
+            baseline={detailQuery.data.question.baseline}
           />
 
           <EvidenceDrawer
