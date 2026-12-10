@@ -201,7 +201,7 @@ The graph is compiled with `langgraph.graph.StateGraph` and uses a typed `Orches
 | **HuggingFace Daily Papers** | Curated highlights | REST API (`httpx`) | No | Yes (3 retries) |
 | **OpenRouter** | Only chat LLM gateway | OpenAI-compatible endpoint (`langchain-openai`) | API key | Yes (transient errors at call site) |
 | **OpenAI (direct)** | Metered embeddings only | Direct `httpx` embeddings endpoint | API key | Yes (transient errors at call site) |
-| **Firecrawl** | Full paper crawl | `firecrawl-py` SDK | API key | No (cached in Supabase, keyed by paper ID) |
+| **Firecrawl** | Disabled: hosted crawl and legacy cache access both fail closed | Not invoked by application code | None | N/A (see docs/STATUS.md release blocker 9) |
 | **Mem0** | User memory | `mem0` Python client | API key | No |
 | **Supabase** | Auth + vector DB + relational data | `supabase-py` async client | Service role key | No |
 | **Semantic Scholar** | Citation graph | S2 REST API (`httpx`) | Optional API key | Yes (3 retries), edges cached in Supabase |
