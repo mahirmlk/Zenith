@@ -189,7 +189,7 @@ Branches are cut from `codex/shipment-readiness`, merged back with merge commits
 
 - [x] Phase 0 · `docs/adopt-experiment-workspace` — `update.md` deleted, this file adopted, pushed and merged (`25cb3aa`, merge `8340d1d`)
 - [x] Phase 1 · `test/research-baseline` — pipeline eval harness, synthetic demo, deterministic comparison/evaluation services, recorded baseline (`evals/reports/pipeline_baseline_v1.json`; gate pending value-cell fix in Phase 4)
-- [ ] Phase 2 · `feat/project-sources` — questions API, feed/paper “Add to project”, multi-select compare, unified role policy
+- [x] Phase 2 · `feat/project-sources` — questions API (migration 0035), feed/paper “Add to project”, multi-select compare tray, persist-before-link attach, unified role policy (`current_role` on project list)
 - [ ] Phase 3 · `refactor/run-lifecycle` — execution service out of `stream.py`, atomic Postgres claim/lease/attempts, budget+run transaction, cancellation
 - [ ] Phase 4 · `feat/evidence-comparison` — `paper_versions`/`evidence_chunks`/`claims`, FTS+pgvector RRF retrieval, comparison rules, evidence drawer, corrections
 - [ ] Phase 5 · `feat/experiment-decisions` — frozen plans, result import, pass/fail/inconclusive evaluation, decision history, Markdown/JSON export, demo loop

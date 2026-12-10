@@ -12,6 +12,7 @@ import { createProjectAnnotation, deleteProjectAnnotation, fetchProjectAnnotatio
 import { createSavedSearch, deleteSavedSearch, fetchSavedSearches, runSavedSearch, updateSavedSearch } from '@/lib/saved-searches-api';
 import ResearchPlanExecutionPanel from '@/components/ResearchPlanExecutionPanel';
 import ProjectBriefsPanel from '@/components/ProjectBriefsPanel';
+import { QuestionPanel } from '@/components/QuestionPanel';
 import { StreamingResponse } from '@/components/StreamingResponse';
 import { buildProjectExport, type ExportFormat, type ProjectExportNote, type ProjectExportPaper, type ProjectExportSource } from '@/lib/project-export';
 import type { PaperSearchResult, ProjectAnnotation, ProjectAnnotationAnchor, ProjectBriefSourceLocator, ResearchPlanPreview, SavedSearch } from '@/types';
@@ -741,6 +742,10 @@ export default function ProjectWorkspacePage() {
             {label}
           </button>
         ))}
+      </div>
+
+      <div className="mb-5">
+        <QuestionPanel projectId={projectId} canWrite={canWrite} />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">

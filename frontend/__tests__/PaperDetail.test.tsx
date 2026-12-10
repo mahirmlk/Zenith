@@ -13,7 +13,10 @@ const mocks = vi.hoisted(() => ({
   fetchPublicPaperEvidence: vi.fn(),
 }));
 
-vi.mock('next/navigation', () => ({ useParams: () => ({ id: 'paper-123' }) }));
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ id: 'paper-123' }),
+  useRouter: () => ({ push: vi.fn() }),
+}));
 vi.mock('@/lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api')>();
   return { ...actual, ...mocks };

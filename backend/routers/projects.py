@@ -10,7 +10,7 @@ from typing import Any, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from dependencies import get_current_user
 from security.authorization import can_write_project
@@ -46,8 +46,26 @@ class NoteCreate(BaseModel):
     source_id: Optional[str] = None
 
 
+class PaperSourcePayload(BaseModel):
+    """A paper discovered by live search, persisted before project linking."""
+
+    id: str = Field(..., min_length=1, max_length=200)
+    title: str = Field(..., min_length=1, max_length=1000)
+    abstract: str = Field(default="", max_length=100000)
+    authors: list[str] = Field(default_factory=list, max_length=100)
+    url: str = Field(default="", max_length=2000)
+    published_at: Optional[str] = Field(default=None, max_length=64)
+
+
 class ProjectSourceCreate(BaseModel):
     paper_id: str = Field(..., min_length=1, max_length=200)
+    paper: Optional[PaperSourcePayload] = None
+
+    @model_validator(mode="after")
+    def _paper_id_matches_payload(self) -> "ProjectSourceCreate":
+        if self.paper is not None and self.paper.id != self.paper_id:
+            raise ValueError("paper.id must match paper_id")
+        return self
 
 
 async def _owned_project(
@@ -260,13 +278,15 @@ async def list_projects(
         user_id = user["user_id"]
         memberships = await (
             supabase.table("project_members")
-            .select("project_id")
+            .select("project_id,role")
             .eq("user_id", user_id)
             .execute()
         )
-        project_ids = list(dict.fromkeys(
-            row["project_id"] for row in (memberships.data or []) if row.get("project_id")
-        ))
+        member_roles = {
+            row["project_id"]: row.get("role")
+            for row in (memberships.data or [])
+            if row.get("project_id")
+        }
         owned = await (
             supabase.table("projects")
             .select("*")
@@ -275,6 +295,7 @@ async def list_projects(
             .execute()
         )
         shared: list[dict[str, Any]] = []
+        project_ids = list(member_roles.keys())
         if project_ids:
             shared_response = await (
                 supabase.table("projects")
@@ -285,7 +306,16 @@ async def list_projects(
             )
             shared = shared_response.data or []
         projects = {project["id"]: project for project in [*(owned.data or []), *shared]}
-        return list(projects.values())
+        return [
+            {
+                **project,
+                "current_role": (
+                    "owner" if project.get("owner_id") == user_id
+                    else member_roles.get(str(project["id"]))
+                ),
+            }
+            for project in projects.values()
+        ]
     except Exception:
         logger.exception("list_projects failed")
         raise HTTPException(status_code=500, detail="Internal error")
@@ -801,9 +831,28 @@ async def attach_project_source(
     user: dict[str, Any] = Depends(get_current_user),
     supabase: Any = Depends(get_supabase),
 ) -> Any:
-    """Attach an existing paper record to a writable project."""
+    """Attach an existing paper record to a writable project.
+
+    When the request carries a full paper payload (a paper discovered by
+    live search that may not be persisted yet), the paper row is inserted
+    first with ignore-duplicates semantics — existing rows, including
+    embeddings, are never overwritten — and only then linked.
+    """
     await _writable_project(supabase, project_id, user["user_id"])
     try:
+        if body.paper is not None:
+            await supabase.table("papers").upsert(
+                {
+                    "id": body.paper.id,
+                    "title": body.paper.title,
+                    "abstract": body.paper.abstract,
+                    "authors": body.paper.authors,
+                    "url": body.paper.url,
+                    "published_at": body.paper.published_at,
+                },
+                on_conflict="id",
+                ignore_duplicates=True,
+            ).execute()
         paper = await (
             supabase.table("papers")
             .select("id")

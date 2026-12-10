@@ -61,9 +61,9 @@ describe('PaperCard', () => {
     expect(screen.getByText('Author One, Author Two')).toBeInTheDocument();
   });
 
-  it('renders relevance score', () => {
+  it('does not render a relevance score badge (removed by the monochrome redesign)', () => {
     render(<PaperCard paper={mockPaper} />);
-    expect(screen.getByText(/85.*MATCH/i)).toBeInTheDocument();
+    expect(screen.queryByText(/85.*MATCH/i)).not.toBeInTheDocument();
   });
 
   it('renders difficulty badge', () => {

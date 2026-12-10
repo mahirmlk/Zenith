@@ -127,6 +127,8 @@ describe('ProjectWorkspacePage', () => {
         const userId = decodeURIComponent(url.pathname.split('/').at(-1) ?? '');
         members = members.filter((member) => member.user_id !== userId);
         body = { status: 'ok' };
+      } else if (url.pathname === '/api/projects/project-1/questions' && method === 'GET') {
+        body = [];
       } else if (url.pathname === '/api/projects/project-1/sources' && method === 'GET') {
         body = sources;
       } else if (url.pathname === '/api/projects/project-1/sources' && method === 'POST') {
