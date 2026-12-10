@@ -11,9 +11,7 @@ from jwt.exceptions import InvalidTokenError
 from sse_starlette.sse import EventSourceResponse
 
 from config import get_settings
-from agents.orchestrator import run_orchestrator
 from dependencies import get_current_user
-from models.schemas import AgentStep
 from security.authorization import can_access_run
 from services.run_store import run_store
 
@@ -22,9 +20,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/stream", tags=["stream"])
 sse_bearer = HTTPBearer(auto_error=False)
 
-# Background tasks started once per run (update.md §7.1): a disconnect or
-# reconnect must never cancel or duplicate the work.
-_running_tasks: dict[str, asyncio.Task] = {}  # type: ignore[type-arg]
+# Execution lives in services/run_execution.py, invoked only by the worker.
+# This router is a read-only subscription: it replays persisted events and
+# never starts orchestration work (experiment-workspace §7).
 
 
 @router.post("/session")
@@ -82,34 +80,8 @@ def _parse_last_event_id(value: str | None) -> int:
         raise HTTPException(status_code=400, detail="Invalid Last-Event-ID") from exc
 
 
-async def _run_once(run_id: str, query: str, user_id: str, model: str | None) -> None:
-    """Run the orchestrator exactly once per run_id (start-once guard)."""
-    async def callback(step: AgentStep) -> None:
-        state = await run_store.get(run_id)
-        if state and state.status == "cancelled":
-            return
-        await run_store.add_event(run_id, "agent_step", step.model_dump())
-
-    try:
-        result = await run_orchestrator(run_id, query, callback, user_id=user_id, model=model)
-        state = await run_store.get(run_id)
-        if state and state.status == "cancelled":
-            await run_store.add_event(run_id, "cancelled", {"run_id": run_id})
-            return
-        await run_store.add_event(run_id, "result", result.model_dump())
-    except Exception:  # noqa: BLE001 - record safe error class only
-        logger.exception("Run %s failed", run_id)
-        await run_store.update(run_id, status="failed")
-        await run_store.add_event(run_id, "error", {"error_code": "run_failed", "message": "Run failed"})
-    finally:
-        _running_tasks.pop(run_id, None)
-
-
 async def event_generator(
     run_id: str,
-    query: str,
-    user_id: str,
-    model: str | None,
     last_event_id: int = 0,
 ) -> AsyncIterator[dict[str, Any]]:
     # Replay persisted events first (reconnect safety, update.md §7.1).
@@ -178,5 +150,5 @@ async def stream(
     if not can_access_run(getattr(state, "user_id", None), user_id):
         raise HTTPException(status_code=404, detail="Run not found or expired")
     return EventSourceResponse(
-        event_generator(run_id, state.query, user_id, state.model, cursor)
+        event_generator(run_id, cursor)
     )  # type: ignore[arg-type,unused-ignore]

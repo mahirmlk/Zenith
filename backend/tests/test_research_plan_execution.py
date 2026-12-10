@@ -148,7 +148,7 @@ async def test_worker_dispatch_uses_persisted_metadata_when_flag_changes(monkeyp
     monkeypatch.setattr("services.research_plan_execution.get_plan_execution", get_plan)
     monkeypatch.setattr("services.research_plan_execution.run_plan_execution", plan_run)
     monkeypatch.setattr("services.research_plan_execution.is_missing_plan_execution_table", lambda _exc: False)
-    monkeypatch.setattr("routers.stream._run_once", normal_run)
+    monkeypatch.setattr("services.run_execution._run_once", normal_run)
     monkeypatch.setattr("services.job_queue._heartbeat_run", heartbeat)
     monkeypatch.setattr("config.get_settings", lambda: SimpleNamespace(research_plan_execution_enabled=False))
 

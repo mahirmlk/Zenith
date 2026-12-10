@@ -127,7 +127,7 @@ async def test_event_generator_replays_only_after_last_event_id(monkeypatch):
 
     monkeypatch.setattr(stream.run_store, "get_events", get_events)
     events = [
-        event async for event in stream.event_generator("run-1", "query", "user-1", None, 1)
+        event async for event in stream.event_generator("run-1", 1)
     ]
 
     assert [event["id"] for event in events] == ["2", "3"]
@@ -150,7 +150,7 @@ async def test_event_generator_does_not_repeat_terminal_event_already_in_cursor(
     monkeypatch.setattr(stream.run_store, "get", unexpected_state_read)
 
     events = [
-        event async for event in stream.event_generator("run-1", "query", "user-1", None, 2)
+        event async for event in stream.event_generator("run-1", 2)
     ]
 
     assert events == []

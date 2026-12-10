@@ -14,7 +14,6 @@ from models.schemas import AgentStep, PaperSearchResult, Paper
 from agents.research_agent import research_agent
 from agents.summary_agent import summary_agent
 from agents.memory_agent import memory_agent
-from services.run_store import run_store
 from services.observability import get_langfuse_config
 
 # Module-level callback registry: run_id -> async callback
@@ -358,5 +357,6 @@ async def run_orchestrator(
 
     result = PaperSearchResult(papers=papers, run_id=run_id)
     await callback(AgentStep(agent="orchestrator", status="complete", count=len(papers)))
-    await run_store.update(run_id, status="complete", results=[paper.model_dump() for paper in papers])
+    # Terminal state + final event are written by the execution service via
+    # run_store.finalize (single transition, experiment-workspace §7).
     return result

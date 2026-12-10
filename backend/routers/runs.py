@@ -53,10 +53,9 @@ async def run_cancel(
     state = await _get_owned(run_id, user)
     if state.status in ("complete", "failed", "cancelled"):
         return {"run_id": run_id, "status": state.status}
-    await run_store.update(run_id, status="cancelled")
+    await run_store.finalize(run_id, status="cancelled")
     updated_state = await run_store.get(run_id)
-    if updated_state and updated_state.status == "cancelled":
-        await run_store.add_event(run_id, "cancelled", {"run_id": run_id})
-    # Cancellation is terminal for result publication. An in-flight provider
-    # call may finish, but the late response is discarded by _run_once.
+    # Cancellation is terminal for result publication (finalize emits the
+    # single cancelled event). An in-flight provider call may finish, but
+    # the late response is discarded by the execution service.
     return {"run_id": run_id, "status": updated_state.status if updated_state else "cancelled"}

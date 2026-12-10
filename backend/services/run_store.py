@@ -13,8 +13,39 @@ logger = logging.getLogger(__name__)
 TERMINAL_STATUSES = {"complete", "failed", "cancelled"}
 
 
+def _terminal_event(
+    status: str,
+    run_id: str,
+    results: Optional[list[dict[str, Any]]] = None,
+    reason: Optional[str] = None,
+    event_payload: Optional[dict[str, Any]] = None,
+) -> tuple[str, dict[str, Any]]:
+    """Map a terminal status to its single final event (kind, payload)."""
+    kinds = {"complete": "result", "failed": "error", "cancelled": "cancelled"}
+    kind = kinds[status]
+    if event_payload is not None:
+        return kind, event_payload
+    if status == "complete":
+        return kind, {"papers": results or [], "run_id": run_id}
+    if status == "failed":
+        return kind, {"error_code": reason or "run_failed", "message": "Run failed"}
+    return kind, {"run_id": run_id}
+
+
+def _rpc_bool(response: Any) -> bool:
+    """Interpret a scalar-boolean PostgREST RPC response."""
+    data = getattr(response, "data", None)
+    if isinstance(data, list):
+        return bool(data) and data[0] is True
+    return data is True
+
+
 class AccountDeletionInProgressError(RuntimeError):
     """Raised when the database admission barrier rejects a new run."""
+
+
+class SearchBudgetExceededError(RuntimeError):
+    """Raised when the atomic Postgres search-budget reservation is exhausted."""
 
 
 @dataclass
@@ -54,6 +85,16 @@ class RunStoreProtocol(Protocol):
         status: Optional[str] = None,
         results: Optional[list[dict[str, Any]]] = None,
     ) -> None: ...
+
+    async def finalize(
+        self,
+        run_id: str,
+        *,
+        status: str,
+        results: Optional[list[dict[str, Any]]] = None,
+        reason: Optional[str] = None,
+        event_payload: Optional[dict[str, Any]] = None,
+    ) -> bool: ...
 
     async def try_start(self, run_id: str) -> bool: ...
 
@@ -150,6 +191,31 @@ class RunStore:
                 state.results = results
             if state.status in TERMINAL_STATUSES:
                 self._active_runs.discard(run_id)
+
+    async def finalize(
+        self,
+        run_id: str,
+        *,
+        status: str,
+        results: Optional[list[dict[str, Any]]] = None,
+        reason: Optional[str] = None,
+        event_payload: Optional[dict[str, Any]] = None,
+    ) -> bool:
+        async with self._lock:
+            state = self._store.get(run_id)
+            if not state:
+                return False
+            if state.status in TERMINAL_STATUSES:
+                return state.status == status
+            state.status = status
+            if results is not None:
+                state.results = results
+            kind, payload = _terminal_event(status, run_id, results, reason, event_payload)
+            state.events.append(
+                {"sequence": len(state.events) + 1, "event": kind, "data": payload}
+            )
+            self._active_runs.discard(run_id)
+            return True
 
     async def try_start(self, run_id: str) -> bool:
         """Atomically mark a run started. True only for the first caller."""
@@ -334,6 +400,43 @@ class RedisRunStore:
                     continue
         raise RuntimeError(f"Could not update run {run_id}: concurrent updates did not settle")
 
+    async def finalize(
+        self,
+        run_id: str,
+        *,
+        status: str,
+        results: Optional[list[dict[str, Any]]] = None,
+        reason: Optional[str] = None,
+        event_payload: Optional[dict[str, Any]] = None,
+    ) -> bool:
+        await self._ensure_connected()
+        from redis.exceptions import WatchError
+
+        kind, payload = _terminal_event(status, run_id, results, reason, event_payload)
+        for _ in range(5):
+            async with self._redis.pipeline(transaction=True) as pipe:
+                try:
+                    await pipe.watch(run_id)
+                    data = await pipe.get(run_id)
+                    if data is None:
+                        return False
+                    state = self._deserialize(data)
+                    if state.status in TERMINAL_STATUSES:
+                        return state.status == status
+                    state.status = status
+                    if results is not None:
+                        state.results = results
+                    state.events.append(
+                        {"sequence": len(state.events) + 1, "event": kind, "data": payload}
+                    )
+                    pipe.multi()
+                    pipe.set(run_id, self._serialize(state), ex=self._ttl)
+                    await pipe.execute()
+                    return True
+                except WatchError:
+                    continue
+        raise RuntimeError(f"Could not finalize run {run_id}: concurrent updates did not settle")
+
     async def try_start(self, run_id: str) -> bool:
         await self._ensure_connected()
         from redis.exceptions import WatchError
@@ -465,7 +568,7 @@ class PostgresRunStore(RedisRunStore):
         """Fail fast when the canonical run migration is absent."""
         await (
             self._database.table("research_runs")
-            .select("id,user_id,query,model,results,status,created_at,updated_at,started,idempotency_key")
+            .select("id,user_id,query,model,results,status,created_at,updated_at,started,idempotency_key,task,request_hash,input_snapshot,lease_owner,lease_expires_at,attempt,max_attempts,terminal_reason,usage,artifact_ref")
             .limit(0)
             .execute()
         )
@@ -483,6 +586,24 @@ class PostgresRunStore(RedisRunStore):
         await self._database.rpc(
             "append_run_event_atomic",
             {"p_run_id": None, "p_kind": "readiness_probe", "p_payload": {}},
+        ).execute()
+        # Migration 0036 lifecycle probes: null run ids are safe no-ops that
+        # still verify function existence and service_role EXECUTE grants.
+        await self._database.rpc(
+            "claim_research_run",
+            {"p_run_id": None, "p_worker": "readiness-probe", "p_lease_seconds": 90},
+        ).execute()
+        await self._database.rpc(
+            "finalize_run_atomic",
+            {
+                "p_run_id": None,
+                "p_worker": "readiness-probe",
+                "p_status": "failed",
+                "p_results": None,
+                "p_terminal_reason": "readiness_probe",
+                "p_event_kind": "error",
+                "p_event_payload": {},
+            },
         ).execute()
         await (
             self._database.table("run_events")
@@ -634,42 +755,179 @@ class PostgresRunStore(RedisRunStore):
             logger.debug("Run %s missing or already terminal; update ignored", run_id)
 
     async def try_start(self, run_id: str) -> bool:
-        """Claim the Redis lease, then persist running state atomically."""
+        """Atomically claim the run in Postgres (experiment-workspace §7).
+
+        Ownership is the Postgres lease (migration 0036): bounded attempts,
+        renewable expiry, and recovery of expired claims. The claim token is
+        remembered so heartbeat/finalize writes from expired attempts are
+        rejected by the database.
+        """
         state = await self.get(run_id)
         if state is None or state.status in TERMINAL_STATUSES:
             return False
         await self._ensure_connected()
-        lease_key = self._lease_key(run_id)
-        token = secrets.token_urlsafe(24)
-        acquired = await self._redis.set(
-            lease_key, token, nx=True, ex=self._lease_seconds
-        )
-        if not acquired:
-            return False
-        self._lease_tokens[run_id] = token
-        try:
-            response = await self._database.rpc(
-                "update_research_run_atomic",
-                {
-                    "p_run_id": run_id,
-                    "p_status": "running",
-                    "p_results": None,
-                    "p_started": True,
-                },
-            ).execute()
-            if not response.data:
-                await self.release(run_id)
-                return False
+        token = f"worker-{secrets.token_urlsafe(16)}"
+        response = await self._database.rpc(
+            "claim_research_run",
+            {
+                "p_run_id": run_id,
+                "p_worker": token,
+                "p_lease_seconds": self._lease_seconds,
+            },
+        ).execute()
+        if _rpc_bool(response):
+            self._lease_tokens[run_id] = token
             return True
+        return False
+
+    async def heartbeat(self, run_id: str) -> bool:
+        token = self._lease_tokens.get(run_id)
+        if not token:
+            return False
+        response = await self._database.rpc(
+            "renew_run_lease",
+            {
+                "p_run_id": run_id,
+                "p_worker": token,
+                "p_lease_seconds": self._lease_seconds,
+            },
+        ).execute()
+        return _rpc_bool(response)
+
+    async def release(self, run_id: str) -> None:
+        token = self._lease_tokens.pop(run_id, None)
+        if not token:
+            return
+        try:
+            await self._database.rpc(
+                "release_run_lease",
+                {"p_run_id": run_id, "p_worker": token},
+            ).execute()
         except Exception:
-            await self.release(run_id)
-            raise
+            logger.debug("Run lease release failed for %s", run_id, exc_info=True)
 
     async def add_event(self, run_id: str, event: str, data: dict[str, Any]) -> None:
+        token = self._lease_tokens.get(run_id)
+        if token:
+            # Writes from expired attempts are rejected by the database.
+            await self._database.rpc(
+                "append_run_event_guarded",
+                {
+                    "p_run_id": run_id,
+                    "p_worker": token,
+                    "p_kind": event,
+                    "p_payload": data,
+                },
+            ).execute()
+            return
         await self._database.rpc(
             "append_run_event_atomic",
             {"p_run_id": run_id, "p_kind": event, "p_payload": data},
         ).execute()
+
+    async def finalize(
+        self,
+        run_id: str,
+        *,
+        status: str,
+        results: Optional[list[dict[str, Any]]] = None,
+        reason: Optional[str] = None,
+        event_payload: Optional[dict[str, Any]] = None,
+    ) -> bool:
+        """Terminal state + final event in one Postgres transaction."""
+        token = self._lease_tokens.get(run_id)
+        kind, payload = _terminal_event(status, run_id, results, reason, event_payload)
+        response = await self._database.rpc(
+            "finalize_run_atomic",
+            {
+                "p_run_id": run_id,
+                "p_worker": token,
+                "p_status": status,
+                "p_results": results,
+                "p_terminal_reason": reason,
+                "p_event_kind": kind,
+                "p_event_payload": payload,
+            },
+        ).execute()
+        finalized = _rpc_bool(response)
+        if finalized:
+            self._lease_tokens.pop(run_id, None)
+        return finalized
+
+    async def recoverable_run_ids(self, limit: int = 100) -> list[str]:
+        """Runs a worker may reclaim: pending, or running with an expired lease."""
+        now_iso = datetime.now(timezone.utc).isoformat()
+        found: dict[str, None] = {}
+        pending = await (
+            self._database.table("research_runs")
+            .select("id,attempt,max_attempts")
+            .eq("status", "pending")
+            .order("created_at")
+            .limit(limit)
+            .execute()
+        )
+        expired = await (
+            self._database.table("research_runs")
+            .select("id,attempt,max_attempts")
+            .eq("status", "running")
+            .lt("lease_expires_at", now_iso)
+            .limit(limit)
+            .execute()
+        )
+        for row in [*(pending.data or []), *(expired.data or [])]:
+            if not isinstance(row, dict) or not row.get("id"):
+                continue
+            if int(row.get("attempt") or 0) < int(row.get("max_attempts") or 3):
+                found[str(row["id"])] = None
+        return list(found.keys())[:limit]
+
+    async def create_with_budget(
+        self,
+        run_id: str,
+        query: str,
+        model: Optional[str] = None,
+        *,
+        user_id: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
+        daily_limit: int = 0,
+    ) -> RunState:
+        """Reserve search budget and create the run in one transaction."""
+        digest = self._idempotency_digest(user_id, idempotency_key)
+        request_hash = hashlib.sha256(
+            f"{query}\0{model or ''}".encode("utf-8")
+        ).hexdigest()
+        try:
+            response = await self._database.rpc(
+                "create_search_run_with_budget",
+                {
+                    "p_run_id": run_id,
+                    "p_user_id": user_id,
+                    "p_query": query,
+                    "p_model": model,
+                    "p_idempotency_key": digest,
+                    "p_request_hash": request_hash,
+                    "p_input_snapshot": {"query": query, "model": model},
+                    "p_daily_limit": daily_limit,
+                    "p_ttl_seconds": self._ttl,
+                },
+            ).execute()
+        except Exception as exc:
+            message = str(exc)
+            if "account_deletion_in_progress" in message:
+                raise AccountDeletionInProgressError(
+                    "Account deletion is in progress"
+                ) from exc
+            if "search_budget_exceeded" in message:
+                raise SearchBudgetExceededError("Daily search budget exceeded") from exc
+            raise
+        row = self._row(response)
+        if row is None:
+            raise RuntimeError("Postgres did not return the created research run")
+        state = self._state_from_row(row)
+        if state.query != query or state.model != model:
+            raise ValueError("Idempotency key was already used for a different request")
+        state.idempotency_key = idempotency_key
+        return state
 
     async def get_events(self, run_id: str) -> list[dict[str, Any]]:
         response = await (
@@ -783,6 +1041,48 @@ class _RunStoreProxy:
     ) -> None:
         store = await self._store()
         await store.update(run_id, status, results)
+
+    async def finalize(
+        self,
+        run_id: str,
+        *,
+        status: str,
+        results: Optional[list[dict[str, Any]]] = None,
+        reason: Optional[str] = None,
+        event_payload: Optional[dict[str, Any]] = None,
+    ) -> bool:
+        store = await self._store()
+        return await store.finalize(
+            run_id, status=status, results=results, reason=reason, event_payload=event_payload
+        )
+
+    async def create_with_budget(
+        self,
+        run_id: str,
+        query: str,
+        model: Optional[str] = None,
+        *,
+        user_id: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
+        daily_limit: int = 0,
+    ) -> RunState:
+        store = await self._store()
+        method = getattr(store, "create_with_budget", None)
+        if method is None:
+            raise AttributeError("create_with_budget is not supported by this run store")
+        result: RunState = await method(
+            run_id, query, model,
+            user_id=user_id, idempotency_key=idempotency_key, daily_limit=daily_limit,
+        )
+        return result
+
+    async def recoverable_run_ids(self, limit: int = 100) -> list[str]:
+        store = await self._store()
+        method = getattr(store, "recoverable_run_ids", None)
+        if method is None:
+            return []
+        ids: list[str] = await method(limit)
+        return ids
 
     async def try_start(self, run_id: str) -> bool:
         store = await self._store()
