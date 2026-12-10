@@ -1,0 +1,118 @@
+{
+  "fixture_version": "synthetic_corpus_v1",
+  "notice": "Clearly synthetic fixture authored for evals. Values are illustrative behavior checks only and are not real research results.",
+  "papers": [
+    {
+      "id": "synth-dense-a",
+      "title": "Dense retrieval for question answering at scale",
+      "abstract": "We study dense retrieval for question answering and compare a dual encoder against BM25. On split S of dataset D version v2 the dense retriever reaches Recall@10 of 0.72 against 0.68 for BM25. The gain is consistent across encoders.",
+      "published_at": "2023-05-01T00:00:00Z",
+      "reported_results": [
+        {"method": "DenseRetr", "value": 0.72, "unit": "fraction", "baseline_method": "BM25", "baseline_value": 0.68,
+         "conditions": {"task": "qa-retrieval", "dataset": "D", "dataset_version": "v2", "split": "S", "metric_name": "recall_at_10", "metric_scale": "fraction", "metric_direction": "higher", "protocol": "standard"}},
+        {"method": "DenseRetr", "value": 0.81, "unit": "fraction", "baseline_method": "BM25", "baseline_value": 0.74,
+         "conditions": {"task": "qa-retrieval", "dataset": "D", "dataset_version": "v2", "split": "S", "metric_name": "mrr", "metric_scale": "fraction", "metric_direction": "higher", "protocol": "standard"}}
+      ],
+      "tables": [
+        {"table_id": "synth-dense-a:T2", "caption": "Table 2: Recall@10 on split S", "section": "Experiments",
+         "headers": ["Method", "Recall@10"],
+         "rows": [{"cells": {"Method": "BM25", "Recall@10": "0.68"}}, {"cells": {"Method": "DenseRetr", "Recall@10": "0.72"}}]}
+      ]
+    },
+    {
+      "id": "synth-dense-b",
+      "title": "Reranked dense retrieval with large cross encoders",
+      "abstract": "We add a large cross encoder reranker on top of dense retrieval. With reranking on split T of dataset D version v3 the pipeline reaches Recall@10 of 0.81. Reranking latency increases threefold.",
+      "published_at": "2024-02-01T00:00:00Z",
+      "reported_results": [
+        {"method": "DenseRetrRerank", "value": 0.81, "unit": "fraction", "baseline_method": "BM25", "baseline_value": 0.70,
+         "conditions": {"task": "qa-retrieval", "dataset": "D", "dataset_version": "v3", "split": "T", "metric_name": "recall_at_10", "metric_scale": "fraction", "metric_direction": "higher", "protocol": "reranked"}}
+      ],
+      "tables": [
+        {"table_id": "synth-dense-b:T1", "caption": "Table 1: Recall@10 on split T with reranking", "section": "Experiments",
+         "headers": ["Method", "Recall@10"],
+         "rows": [{"cells": {"Method": "DenseRetrRerank", "Recall@10": "0.81"}}]}
+      ]
+    },
+    {
+      "id": "synth-bm25-baseline",
+      "title": "A careful BM25 baseline for retrieval benchmarks",
+      "abstract": "We revisit BM25 and report tuned keyword retrieval numbers. BM25 reaches Recall@10 of 0.68 on split S of dataset D version v2. Keyword retrieval remains a strong baseline.",
+      "published_at": "2021-01-15T00:00:00Z",
+      "reported_results": [
+        {"method": "BM25", "value": 0.68, "unit": "fraction",
+         "conditions": {"task": "qa-retrieval", "dataset": "D", "dataset_version": "v2", "split": "S", "metric_name": "recall_at_10", "metric_scale": "fraction", "metric_direction": "higher", "protocol": "standard"}}
+      ],
+      "tables": [
+        {"table_id": "synth-bm25-baseline:T1", "caption": "Table 1: keyword baseline", "section": "Experiments",
+         "headers": ["Method", "Recall@10"],
+         "rows": [{"cells": {"Method": "BM25", "Recall@10": "0.68"}}]}
+      ]
+    },
+    {
+      "id": "synth-keywords-2019",
+      "title": "Keyword retrieval before neural methods: a survey",
+      "abstract": "This survey covers keyword retrieval and early learning to rank before neural methods. Inverted indexes and BM25 variants dominate the surveyed systems. Latency of keyword retrieval is measured for several collections.",
+      "published_at": "2019-06-01T00:00:00Z",
+      "reported_results": [],
+      "tables": []
+    },
+    {
+      "id": "synth-abstract-only",
+      "title": "Improving retrieval with better training objectives",
+      "abstract": "We present a new training objective that improves retrieval quality substantially over prior work. Experiments on several benchmarks show consistent improvements. Code and data will be released on publication.",
+      "published_at": "2024-06-01T00:00:00Z",
+      "reported_results": [],
+      "tables": []
+    },
+    {
+      "id": "synth-conflict-a",
+      "title": "Method X outperforms method Y for ad hoc retrieval",
+      "abstract": "On split S of dataset D version v2, method X reaches Recall@10 of 0.75 against 0.71 for method Y. Method X outperforms method Y under identical conditions.",
+      "published_at": "2022-03-01T00:00:00Z",
+      "reported_results": [
+        {"method": "X", "value": 0.75, "unit": "fraction", "baseline_method": "Y", "baseline_value": 0.71,
+         "conditions": {"task": "adhoc-retrieval", "dataset": "D", "dataset_version": "v2", "split": "S", "metric_name": "recall_at_10", "metric_scale": "fraction", "metric_direction": "higher", "protocol": "standard"}}
+      ],
+      "tables": []
+    },
+    {
+      "id": "synth-conflict-b",
+      "title": "Method Y outperforms method X for ad hoc retrieval",
+      "abstract": "On split S of dataset D version v2, method Y reaches Recall@10 of 0.78 against 0.74 for method X. Method Y outperforms method X under identical conditions.",
+      "published_at": "2022-09-01T00:00:00Z",
+      "reported_results": [
+        {"method": "Y", "value": 0.78, "unit": "fraction", "baseline_method": "X", "baseline_value": 0.74,
+         "conditions": {"task": "adhoc-retrieval", "dataset": "D", "dataset_version": "v2", "split": "S", "metric_name": "recall_at_10", "metric_scale": "fraction", "metric_direction": "higher", "protocol": "standard"}}
+      ],
+      "tables": []
+    },
+    {
+      "id": "synth-latency",
+      "title": "Latency of dense retrieval on CPU hardware",
+      "abstract": "We measure dense retrieval latency on CPU hardware. The dense retriever answers queries in 240 ms median latency on a 16 GB CPU laptop. BM25 answers in 90 ms under the same conditions.",
+      "published_at": "2023-11-01T00:00:00Z",
+      "reported_results": [
+        {"method": "DenseRetr", "value": 240, "unit": "ms", "baseline_method": "BM25", "baseline_value": 90,
+         "conditions": {"task": "qa-retrieval", "dataset": "D", "dataset_version": "v2", "split": "S", "metric_name": "median_latency", "metric_scale": "ms", "metric_direction": "lower", "protocol": "standard", "compute": "cpu-16gb"}}
+      ],
+      "tables": []
+    },
+    {
+      "id": "synth-vision",
+      "title": "Self-supervised vision models for satellite imagery",
+      "abstract": "We train self-supervised vision models for satellite imagery classification. Seasonal domain shift is the main obstacle for deployment in remote sensing pipelines.",
+      "published_at": "2024-01-01T00:00:00Z",
+      "reported_results": [],
+      "tables": []
+    },
+    {
+      "id": "synth-protein",
+      "title": "Structure prediction for membrane proteins",
+      "abstract": "Membrane protein structure prediction remains difficult because lipid environments are underrepresented in structural databases used for training.",
+      "published_at": "2024-04-01T00:00:00Z",
+      "reported_results": [],
+      "tables": []
+    }
+  ]
+}

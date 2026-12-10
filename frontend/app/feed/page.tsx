@@ -2,9 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import type { Route } from 'next';
 import { fetchFeed, searchPapers, savePaper } from '@/lib/api';
 import { Paper, PaperSearchResult } from '@/types';
 import { PaperCard } from '@/components/PaperCard';
+import { AddToProjectDialog } from '@/components/AddToProjectDialog';
 import { StreamingResponse } from '@/components/StreamingResponse';
 import { ModelSelector } from '@/components/ModelSelector';
 import { SkeletonCard } from '@/components/SkeletonCard';
@@ -36,6 +39,9 @@ export default function FeedPage() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
   const [allPapers, setAllPapers] = useState<Paper[]>([]);
+  const [compareSelection, setCompareSelection] = useState<Paper[]>([]);
+  const [addDialogPapers, setAddDialogPapers] = useState<Paper[] | null>(null);
+  const router = useRouter();
   const { isSearchLoading, setIsSearchLoading, selectedModel } = useAppStore();
 
   const { data: feedPapers, isLoading: feedLoading, error: feedError } = useQuery({
@@ -96,12 +102,25 @@ export default function FeedPage() {
     setOffset((prev) => prev + PAGE_SIZE);
   };
 
+  const handleToggleCompare = (paper: Paper) => {
+    setCompareSelection((prev) =>
+      prev.some((p) => p.id === paper.id)
+        ? prev.filter((p) => p.id !== paper.id)
+        : [...prev, paper],
+    );
+  };
+
+  const handleAttachedForCompare = (projectId: string) => {
+    setCompareSelection([]);
+    router.push(`/projects/${encodeURIComponent(projectId)}` as Route);
+  };
+
   const displayError = searchError ?? (feedError instanceof Error ? feedError.message : null);
   const papers = searchResults.length > 0 ? searchResults : allPapers;
   const hasMore = feedPapers ? feedPapers.length === PAGE_SIZE : false;
 
   return (
-    <main className="relative mx-auto max-w-4xl px-4 py-8 pt-28">
+    <main className="page-shell max-w-4xl">
       {/* Subtle background texture */}
       <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
 
@@ -109,12 +128,10 @@ export default function FeedPage() {
         {/* Header */}
         <div className="mb-8 flex items-end justify-between">
           <div>
-            <p className="mb-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-zenith-muted">
-              Research Feed
-            </p>
-            <h1 className="font-serif text-[32px] font-normal leading-[1.1] text-ink-900 lg:text-[36px]">
+            <h1 className="page-title">
               Paper Feed
             </h1>
+            <p className="page-description">Discover papers from your research sources and search for a specific idea.</p>
           </div>
           <ModelSelector />
         </div>
@@ -142,7 +159,7 @@ export default function FeedPage() {
 
         {/* Error */}
         {displayError && (
-          <div className="mb-6 rounded-xl border border-red-200 bg-red-50/80 p-4 text-[13px] font-medium text-red-700">
+          <div className="mb-6 rounded-xl border border-neutral-200 bg-neutral-50/80 p-4 text-[13px] font-medium text-neutral-700">
             {displayError}
           </div>
         )}
@@ -173,6 +190,29 @@ export default function FeedPage() {
           </div>
         )}
 
+        {/* Compare tray: attach the selection to a project, then compare its sources there. */}
+        {compareSelection.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-zenith-border bg-zenith-surface px-4 py-3">
+            <span className="text-sm font-semibold text-ink-900">
+              {compareSelection.length} selected for comparison
+            </span>
+            <button
+              type="button"
+              onClick={() => setAddDialogPapers(compareSelection)}
+              className="rounded-lg bg-ink-900 px-4 py-2 text-[13px] font-semibold text-white shadow-button transition hover:bg-ink-800"
+            >
+              Add to project &amp; compare
+            </button>
+            <button
+              type="button"
+              onClick={() => setCompareSelection([])}
+              className="text-[12px] font-medium text-zenith-secondary transition hover:text-zenith-accent"
+            >
+              Clear selection
+            </button>
+          </div>
+        )}
+
         {/* Paper list */}
         {feedLoading && allPapers.length === 0 ? (
           <div className="space-y-4">
@@ -184,7 +224,14 @@ export default function FeedPage() {
           <>
             <div className="space-y-4">
               {papers.map((paper) => (
-                <PaperCard key={paper.id} paper={paper} onSave={handleSave} />
+                <PaperCard
+                  key={paper.id}
+                  paper={paper}
+                  onSave={handleSave}
+                  onAddToProject={(p) => setAddDialogPapers([p])}
+                  compareSelected={compareSelection.some((p) => p.id === paper.id)}
+                  onToggleCompare={handleToggleCompare}
+                />
               ))}
               {papers.length === 0 && (
                 <div className="py-12 text-center">
@@ -210,6 +257,15 @@ export default function FeedPage() {
           </>
         )}
       </div>
+
+      <AddToProjectDialog
+        papers={addDialogPapers ?? []}
+        open={addDialogPapers !== null}
+        onClose={() => setAddDialogPapers(null)}
+        onAttached={
+          addDialogPapers && addDialogPapers.length > 1 ? handleAttachedForCompare : undefined
+        }
+      />
     </main>
   );
 }

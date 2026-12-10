@@ -173,19 +173,19 @@ export default function GraphPage() {
   };
 
   const getNodeColor = (node: NodeData) => {
-    if (hoveredNode === node.id) return '#4CA9FF';
-    if (node.connections === maxConnections) return '#0A1633';
-    return '#4E5D78';
+    if (hoveredNode === node.id) return '#737373';
+    if (node.connections === maxConnections) return '#171717';
+    return '#525252';
   };
 
   return (
-    <main className="flex h-[calc(100vh-64px)] flex-col">
+    <main className="flex min-h-[600px] h-[calc(100svh-68px)] flex-col bg-neutral-50">
       {/* Header bar */}
       <div className="border-b border-zenith-border bg-white px-6 py-4">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-serif text-[22px] font-normal text-ink-900">Citation Graph</h1>
-            <p className="text-[13px] text-zenith-muted">Visualise paper relationships and citations</p>
+            <h1 className="text-2xl font-semibold tracking-[-0.05em] text-neutral-950">Citation graph</h1>
+            <p className="mt-1 text-sm text-neutral-600">Explore the papers connected to a source.</p>
           </div>
           <form
             onSubmit={(e) => {
@@ -199,11 +199,11 @@ export default function GraphPage() {
               value={paperId}
               onChange={(e) => setPaperId(e.target.value)}
               placeholder="Enter ArXiv paper ID"
-              className="rounded-lg border border-zenith-border bg-white px-3 py-2 text-[13px] text-ink-900 focus:border-zenith-secondary focus:outline-none focus:ring-1 focus:ring-zenith-secondary/30"
+              className="min-h-11 rounded-full border border-neutral-300 bg-white px-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-200"
             />
             <button
               type="submit"
-              className="rounded-lg bg-ink-900 px-4 py-2 text-[13px] font-medium text-white transition duration-200 hover:bg-ink-800"
+              className="min-h-11 rounded-full bg-neutral-950 px-5 text-sm font-medium text-white transition hover:bg-neutral-800"
             >
               Load
             </button>
@@ -212,7 +212,7 @@ export default function GraphPage() {
       </div>
 
       {/* Graph area */}
-      <div ref={containerRef} className="relative flex-1 bg-zenith-bg">
+      <div ref={containerRef} className="relative flex-1 bg-neutral-50">
         {loading && (
           <div className="flex h-full items-center justify-center">
             <div className="text-zenith-muted">Loading graph...</div>
@@ -221,7 +221,7 @@ export default function GraphPage() {
 
         {error && (
           <div className="flex h-full items-center justify-center">
-            <div className="rounded-lg border border-red-200 bg-red-50/80 p-4 text-[13px] text-red-700">{error}</div>
+            <div className="rounded-lg border border-neutral-200 bg-neutral-50/80 p-4 text-[13px] text-neutral-700">{error}</div>
           </div>
         )}
 
@@ -231,13 +231,7 @@ export default function GraphPage() {
             height={dimensions.height}
             className="absolute inset-0"
           >
-            {/* Grid background */}
-            <defs>
-              <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#E3E8EF" strokeWidth="0.5" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#grid)" />
+            <rect width="100%" height="100%" fill="#FAFAFA" />
 
             {/* Edges */}
             {data.edges.map((edge, idx) => {
@@ -252,7 +246,7 @@ export default function GraphPage() {
                   y1={start.y}
                   x2={end.x}
                   y2={end.y}
-                  stroke={isHighlighted ? '#4CA9FF' : '#E3E8EF'}
+                  stroke={isHighlighted ? '#737373' : '#E5E5E5'}
                   strokeWidth={isHighlighted ? 2.5 : 1}
                   strokeOpacity={isHighlighted ? 1 : 0.6}
                   strokeLinecap="round"
@@ -276,7 +270,7 @@ export default function GraphPage() {
                   onClick={() => window.open(`/paper/${node.id}`, '_blank')}
                 >
                   {isHovered && (
-                    <circle r={r + 8} fill="#4CA9FF" opacity="0.15">
+                    <circle r={r + 8} fill="#737373" opacity="0.15">
                       <animate attributeName="r" values={`${r + 4};${r + 10};${r + 4}`} dur="2s" repeatCount="indefinite" />
                     </circle>
                   )}
@@ -291,14 +285,14 @@ export default function GraphPage() {
                     y={r + 16}
                     textAnchor="middle"
                     className="pointer-events-none select-none"
-                    fill={isHovered ? '#0A1633' : '#4E5D78'}
+                    fill={isHovered ? '#171717' : '#525252'}
                     style={{ fontSize: '11px', fontWeight: 500 }}
                   >
                     {node.title.length > 30 ? node.title.slice(0, 27) + '...' : node.title}
                   </text>
                   {node.connections > 1 && (
                     <g transform={`translate(${r - 2}, ${-r + 2})`}>
-                      <circle r={8} fill="#4CA9FF" />
+                      <circle r={8} fill="#737373" />
                       <text
                         textAnchor="middle"
                         dy="3"
@@ -318,7 +312,7 @@ export default function GraphPage() {
 
         {/* Legend */}
         {!loading && !error && data && (
-          <div className="absolute bottom-4 left-4 rounded-lg border border-zenith-border bg-white/90 p-3 shadow-soft backdrop-blur-sm">
+          <div className="absolute bottom-4 left-4 rounded-2xl border border-neutral-200 bg-white p-4 shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
             <div className="mb-1 text-[12px] font-semibold text-ink-900">Legend</div>
             <div className="flex items-center gap-2 text-[11px] text-zenith-muted">
               <span className="inline-block h-3 w-3 rounded-full bg-ink-900" /> Central paper

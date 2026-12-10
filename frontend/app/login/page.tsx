@@ -1,9 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { signInWithEmail, signUpWithEmail } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function invitationDestination(): string | null {
+  const invitationId = new URLSearchParams(window.location.search).get('invite');
+  return invitationId && UUID_PATTERN.test(invitationId)
+    ? `/projects/invitations/accept?invitation_id=${encodeURIComponent(invitationId)}`
+    : null;
+}
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -13,6 +22,16 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('accountDeletionAccepted') === '1') {
+      setSuccess('Your account deletion request was accepted. Cleanup will continue automatically.');
+    }
+  }, []);
 
   const validatePassword = (value: string): string | null => {
     if (value.length < 6) return 'Password must be at least 6 characters.';
@@ -47,7 +66,7 @@ export default function LoginPage() {
         }
       } else {
         await signInWithEmail(email, password);
-        window.location.href = '/feed';
+        window.location.href = invitationDestination() ?? '/feed';
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Authentication failed';
@@ -71,9 +90,10 @@ export default function LoginPage() {
 
   const handleOAuth = async (provider: 'google' | 'github') => {
     try {
+      const destination = invitationDestination() ?? '/feed';
       await supabase.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: `${window.location.origin}/feed` },
+        options: { redirectTo: `${window.location.origin}${destination}` },
       });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'OAuth sign in failed');
@@ -81,26 +101,30 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center px-4">
-      <div className="pointer-events-none absolute inset-0 dot-grid text-ink-900" style={{ opacity: 0.02 }} />
-      <div className="relative z-10 w-full max-w-md surface-card p-8 lg:p-10">
-        <h1 className="mb-6 font-serif text-[26px] font-normal text-ink-900">
-          {isSignUp ? 'Create Account' : 'Sign In'}
-        </h1>
+    <main className="relative flex min-h-[calc(100svh-68px)] items-start justify-center bg-neutral-50 px-5 pb-24 pt-24 sm:px-8 sm:pt-28">
+      <div className="relative z-10 w-full max-w-md surface-card p-7 sm:p-9">
+        <header className="mb-8">
+          <h1 className="text-3xl font-semibold leading-tight tracking-[-0.055em] text-neutral-950">
+            {isSignUp ? 'Create your account' : 'Welcome back'}
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-neutral-600">
+            {isSignUp ? 'Save papers and keep your research in context.' : 'Sign in to return to your research.'}
+          </p>
+        </header>
 
         {error && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50/80 p-3 text-[13px] font-medium text-red-700">{error}</div>
+          <div className="mb-4 rounded-xl border border-neutral-200 bg-neutral-50/80 p-3 text-[13px] font-medium text-neutral-700">{error}</div>
         )}
 
         {success && (
-          <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-[13px] font-medium text-emerald-700">{success}</div>
+          <div className="mb-4 rounded-xl border border-neutral-200 bg-neutral-50/80 p-3 text-[13px] font-medium text-neutral-700">{success}</div>
         )}
 
-        <div className="mb-4 space-y-2">
+        <div className="mb-6 space-y-2.5">
           <button
             type="button"
             onClick={() => handleOAuth('google')}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-zenith-border bg-white px-4 py-2.5 text-[13px] font-semibold text-ink-900 shadow-soft transition duration-200 hover:bg-zenith-surface"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-[13px] font-medium text-neutral-900 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" />
@@ -113,7 +137,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => handleOAuth('github')}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-zenith-border bg-white px-4 py-2.5 text-[13px] font-semibold text-ink-900 shadow-soft transition duration-200 hover:bg-zenith-surface"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-[13px] font-medium text-neutral-900 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 1C5.925 1 1 5.925 1 12c0 4.86 3.152 8.983 7.523 10.437.55.101.75-.238.75-.53 0-.262-.009-.955-.014-1.872-3.06.665-3.705-1.475-3.705-1.475-.5-1.27-1.221-1.61-1.221-1.61-.998-.682.076-.668.076-.668 1.104.078 1.684 1.133 1.684 1.133.98 1.68 2.57 1.195 3.198.914.1-.71.384-1.195.698-1.47-2.442-.278-5.01-1.222-5.01-5.437 0-1.2.428-2.183 1.132-2.95-.113-.278-.49-1.397.108-2.91 0 0 .923-.296 3.025 1.127A10.51 10.51 0 0112 5.8c.935.005 1.874.126 2.756.37 2.1-1.423 3.022-1.127 3.022-1.127.6 1.513.222 2.632.11 2.91.705.767 1.13 1.75 1.13 2.95 0 4.226-2.572 5.156-5.022 5.428.395.34.747 1.01.747 2.037 0 1.47-.014 2.657-.014 3.017 0 .295.2.637.757.53C19.85 20.98 23 16.858 23 12c0-6.075-4.925-11-11-11z" />
@@ -122,10 +146,10 @@ export default function LoginPage() {
           </button>
         </div>
 
-        <div className="mb-4 flex items-center gap-2">
-          <div className="h-px flex-1 bg-zenith-border" />
-          <span className="text-[11px] text-zenith-muted-light">or</span>
-          <div className="h-px flex-1 bg-zenith-border" />
+        <div className="mb-6 flex items-center gap-3">
+          <div className="h-px flex-1 bg-neutral-200" />
+          <span className="text-xs text-neutral-500">or continue with email</span>
+          <div className="h-px flex-1 bg-neutral-200" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -139,7 +163,8 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-zenith-border bg-white px-4 py-2.5 text-[14px] text-ink-900 shadow-soft placeholder:text-zenith-muted-light focus:border-zenith-secondary focus:outline-none focus:ring-1 focus:ring-zenith-secondary/30 transition duration-200"
+              autoComplete="email"
+              className="min-h-12 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-neutral-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-neutral-200"
             />
           </div>
           <div>
@@ -152,7 +177,8 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-zenith-border bg-white px-4 py-2.5 text-[14px] text-ink-900 shadow-soft placeholder:text-zenith-muted-light focus:border-zenith-secondary focus:outline-none focus:ring-1 focus:ring-zenith-secondary/30 transition duration-200"
+              autoComplete={isSignUp ? 'new-password' : 'current-password'}
+              className="min-h-12 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-950 transition-colors focus:border-neutral-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-neutral-200"
             />
             {isSignUp && (
               <p className="mt-1 text-[12px] text-zenith-muted">Must be at least 6 characters.</p>
@@ -169,14 +195,15 @@ export default function LoginPage() {
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full rounded-xl border border-zenith-border bg-white px-4 py-2.5 text-[14px] text-ink-900 shadow-soft placeholder:text-zenith-muted-light focus:border-zenith-secondary focus:outline-none focus:ring-1 focus:ring-zenith-secondary/30 transition duration-200"
+                autoComplete="new-password"
+                className="min-h-12 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-950 transition-colors focus:border-neutral-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-neutral-200"
               />
             </div>
           )}
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-ink-900 py-2.5 font-semibold text-white shadow-button transition duration-200 hover:bg-ink-800 disabled:opacity-50"
+            className="mt-1 min-h-12 w-full rounded-full bg-neutral-950 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
           >
             {loading ? 'Please wait...' : isSignUp ? 'Sign Up' : 'Sign In'}
           </button>
@@ -186,14 +213,14 @@ export default function LoginPage() {
           {isSignUp ? (
             <>
               Already have an account?{' '}
-              <button onClick={() => toggleMode(false)} className="font-semibold text-zenith-secondary transition duration-150 hover:text-zenith-accent">
+              <button onClick={() => toggleMode(false)} className="font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 transition-colors hover:decoration-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500">
                 Sign in
               </button>
             </>
           ) : (
             <>
               Don&apos;t have an account?{' '}
-              <button onClick={() => toggleMode(true)} className="font-semibold text-zenith-secondary transition duration-150 hover:text-zenith-accent">
+              <button onClick={() => toggleMode(true)} className="font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 transition-colors hover:decoration-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500">
                 Sign up
               </button>
             </>
