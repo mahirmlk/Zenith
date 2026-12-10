@@ -416,6 +416,109 @@ export async function fetchGraphData(id: string): Promise<{ nodes: unknown[]; ed
   return res.json();
 }
 
+// --- Research projects & questions (experiment-workspace §3/§6) ---
+
+export interface ProjectSummary {
+  id: string;
+  title: string;
+  description?: string | null;
+  current_role?: string | null;
+}
+
+export interface ResearchQuestion {
+  id: string;
+  project_id: string;
+  created_by: string;
+  decision_text: string;
+  baseline: string | null;
+  target_metric: { name: string; scale: string; direction: 'higher' | 'lower' } | null;
+  dataset: string | null;
+  constraints: Record<string, string | number | boolean | null>;
+  status: 'open' | 'decided' | 'archived';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QuestionDetail {
+  question: ResearchQuestion;
+  project_source_count: number;
+  evidence: unknown[];
+  decisions: unknown[];
+  open_gaps: string[];
+}
+
+export interface CreateQuestionInput {
+  decision_text: string;
+  baseline?: string | null;
+  target_metric?: ResearchQuestion['target_metric'];
+  dataset?: string | null;
+  constraints?: ResearchQuestion['constraints'];
+}
+
+async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: { ...(await getHeaders()), ...(init?.headers ?? {}) },
+  });
+  if (!res.ok) {
+    handleAuthRedirect(res);
+    throw new ApiError(await parseError(res), res.status);
+  }
+  return (await res.json()) as T;
+}
+
+export async function fetchProjects(): Promise<ProjectSummary[]> {
+  return apiJson<ProjectSummary[]>('/api/projects');
+}
+
+export async function attachPaperToProject(projectId: string, paper: Paper): Promise<void> {
+  await apiJson(`/api/projects/${encodeURIComponent(projectId)}/sources`, {
+    method: 'POST',
+    body: JSON.stringify({
+      paper_id: paper.id,
+      // Persist a search-discovered paper before linking it to the project.
+      paper: {
+        id: paper.id,
+        title: paper.title,
+        abstract: paper.abstract ?? '',
+        authors: paper.authors ?? [],
+        url: paper.url ?? '',
+        published_at: paper.publishedAt ? new Date(paper.publishedAt).toISOString() : null,
+      },
+    }),
+  });
+}
+
+export async function listQuestions(projectId: string): Promise<ResearchQuestion[]> {
+  return apiJson<ResearchQuestion[]>(
+    `/api/projects/${encodeURIComponent(projectId)}/questions`,
+  );
+}
+
+export async function createQuestion(
+  projectId: string,
+  input: CreateQuestionInput,
+): Promise<ResearchQuestion> {
+  return apiJson<ResearchQuestion>(`/api/projects/${encodeURIComponent(projectId)}/questions`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function fetchQuestion(questionId: string): Promise<QuestionDetail> {
+  return apiJson<QuestionDetail>(`/api/questions/${encodeURIComponent(questionId)}`);
+}
+
+export async function updateQuestion(
+  questionId: string,
+  patch: Partial<CreateQuestionInput> & { status?: ResearchQuestion['status'] },
+): Promise<ResearchQuestion> {
+  return apiJson<ResearchQuestion>(`/api/questions/${encodeURIComponent(questionId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
 export type StreamSearchEvent = AgentStep | PaperSearchResult | ResearchPlanExecutionResult | ResearchRunCancelledEvent;
 
 export interface StreamSearchCallbacks {

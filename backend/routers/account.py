@@ -92,6 +92,9 @@ async def export_account(
             annotations = await _project_content_rows(
                 supabase, "project_annotations", owned_project_ids, member_project_ids, uid
             )
+            questions = await _project_content_rows(
+                supabase, "research_questions", owned_project_ids, member_project_ids, uid
+            )
             project_saved_searches = await _project_content_rows(
                 supabase, "saved_searches", owned_project_ids, member_project_ids, uid
             )
@@ -128,6 +131,7 @@ async def export_account(
             notes = []
             sources = []
             annotations = []
+            questions = []
             project_saved_searches = []
             owned_briefs = []
             accessible_member_briefs = []
@@ -168,6 +172,7 @@ async def export_account(
             "projects": projects,
             "project_memberships": member_rows,
             "project_notes": notes,
+            "research_questions": questions,
             "project_sources": sources,
             "project_annotations": annotations,
             "saved_searches": personal_searches + project_saved_searches,

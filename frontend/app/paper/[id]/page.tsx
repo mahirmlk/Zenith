@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, fetchPaper, fetchPaperCode, fetchPaperStatusWatch, fetchResearchCapabilities, setPaperStatusWatch } from '@/lib/api';
@@ -8,6 +9,7 @@ import type { Route } from 'next';
 import type { Paper } from '@/types';
 import { SummaryProvenance } from '@/components/SummaryProvenance';
 import { PublicPaperEvidencePanel } from '@/components/PublicPaperEvidencePanel';
+import { AddToProjectDialog } from '@/components/AddToProjectDialog';
 
 function supportsVersionedArxivEvidence(paper: Paper): boolean {
   const preprintId = paper.preprintId;
@@ -44,6 +46,7 @@ export default function PaperDetailPage() {
   const params = useParams();
   const id = params.id as string;
   const queryClient = useQueryClient();
+  const [addToProjectOpen, setAddToProjectOpen] = useState(false);
 
   const { data: paper, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['paper', id],
@@ -312,6 +315,13 @@ export default function PaperDetailPage() {
               >
                 Reproducibility plan
               </Link>
+              <button
+                type="button"
+                onClick={() => setAddToProjectOpen(true)}
+                className="inline-flex items-center gap-2 rounded-lg border border-zenith-border bg-white px-5 py-2.5 text-[13px] font-semibold text-ink-900 transition duration-200 hover:border-zenith-secondary/50 hover:bg-zenith-surface"
+              >
+                Add to project
+              </button>
               {paper.url && (
               <a
                 href={paper.url}
@@ -326,6 +336,11 @@ export default function PaperDetailPage() {
           </div>
         </article>
       </div>
+      <AddToProjectDialog
+        papers={paper ? [paper] : []}
+        open={addToProjectOpen}
+        onClose={() => setAddToProjectOpen(false)}
+      />
     </main>
   );
 }

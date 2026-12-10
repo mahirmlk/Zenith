@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from jwt.exceptions import InvalidTokenError
-from routers import health, auth, papers, search, saved_searches, stream, graph, prefs, paper_code, internal, runs, projects, project_briefs, project_invitations, retrieval, research, implementations, watchlists, notifications, account, models
+from routers import health, auth, papers, search, saved_searches, stream, graph, prefs, paper_code, internal, runs, projects, project_briefs, project_invitations, questions, retrieval, research, implementations, watchlists, notifications, account, models
 from middleware.rate_limit import limiter, apply_rate_limits
 from middleware.timing import TimingMiddleware
 from config import get_settings
@@ -203,6 +203,7 @@ app.include_router(paper_code.router)
 app.include_router(internal.router)
 app.include_router(runs.router)
 app.include_router(projects.router)
+app.include_router(questions.router)
 app.include_router(project_briefs.router)
 app.include_router(project_invitations.router)
 app.include_router(retrieval.router)

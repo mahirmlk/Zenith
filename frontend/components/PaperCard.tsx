@@ -11,6 +11,9 @@ interface PaperCardProps {
   onDismiss?: (id: string) => void;
   onShare?: (id: string) => void;
   showUnsave?: boolean;
+  onAddToProject?: (paper: Paper) => void;
+  compareSelected?: boolean;
+  onToggleCompare?: (paper: Paper) => void;
 }
 
 function ShareIcon({ className }: { className?: string }) {
@@ -59,7 +62,7 @@ function getCategoryBadge(paper: Paper): string {
   return 'Research';
 }
 
-export function PaperCard({ paper, onSave, onDismiss, onShare, showUnsave }: PaperCardProps) {
+export function PaperCard({ paper, onSave, onDismiss, onShare, showUnsave, onAddToProject, compareSelected = false, onToggleCompare }: PaperCardProps) {
   const [shared, setShared] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -153,6 +156,27 @@ export function PaperCard({ paper, onSave, onDismiss, onShare, showUnsave }: Pap
         </div>
 
         <div className="flex items-center gap-1.5">
+          {onToggleCompare && (
+            <label className="flex items-center gap-1.5 text-[12px] font-medium text-zenith-muted">
+              <input
+                type="checkbox"
+                checked={compareSelected}
+                onChange={() => onToggleCompare(paper)}
+                aria-label={`Select ${paper.title} for comparison`}
+                className="h-4 w-4 rounded border-neutral-300 accent-neutral-900"
+              />
+              Compare
+            </label>
+          )}
+          {onAddToProject && (
+            <button
+              onClick={() => onAddToProject(paper)}
+              className="flex h-8 items-center rounded-lg px-2 text-[12px] font-semibold text-zenith-muted transition duration-150 hover:bg-zenith-surface hover:text-ink-900"
+              title="Add to project"
+            >
+              + Project
+            </button>
+          )}
           {shared && (
             <span className="text-[11px] font-semibold text-neutral-600">Copied</span>
           )}
