@@ -68,6 +68,8 @@ function PaperTile({ paper, duplicate = false }: { paper: Paper; duplicate?: boo
       ? 'Hugging Face'
       : 'Research paper';
 
+  const year = paper.publishedAt ? new Date(paper.publishedAt).getFullYear() : null;
+
   return (
     <a
       href={paper.url}
@@ -75,15 +77,17 @@ function PaperTile({ paper, duplicate = false }: { paper: Paper; duplicate?: boo
       rel="noreferrer"
       aria-hidden={duplicate || undefined}
       tabIndex={duplicate ? -1 : undefined}
-      className="paper-marquee-card group relative flex h-[280px] w-[min(76vw,340px)] shrink-0 flex-col overflow-hidden rounded-2xl border border-white/70 bg-white/65 p-5 text-left shadow-[0_18px_55px_rgba(20,20,20,0.10)] backdrop-blur-2xl transition-colors duration-200 hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2 sm:h-[300px] sm:w-[360px] sm:p-6"
+      className="paper-marquee-card group relative flex h-[280px] w-[min(76vw,340px)] shrink-0 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 text-left shadow-[0_10px_36px_rgba(20,20,20,0.06)] transition-all duration-300 hover:-translate-y-1.5 hover:border-neutral-950 hover:shadow-[0_24px_50px_rgba(20,20,20,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2 sm:h-[300px] sm:w-[360px] sm:p-6"
     >
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-neutral-950 transition-transform duration-300 group-hover:scale-x-100" />
           <span className="relative flex items-center justify-between gap-3">
-            <span className="rounded-full border border-neutral-200 bg-neutral-50/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-600">
+            <span className="rounded-full bg-neutral-950 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
               {source}
             </span>
+            {year && <span className="font-mono text-[11px] font-medium text-neutral-400">{year}</span>}
           </span>
 
-          <span className="relative mt-7 line-clamp-3 text-[18px] font-semibold leading-[1.25] tracking-[-0.035em] text-neutral-900 sm:text-[19px]">
+          <span className="relative mt-7 line-clamp-3 text-[18px] font-semibold leading-[1.25] tracking-[-0.035em] text-neutral-900 transition-colors group-hover:text-neutral-950 sm:text-[19px]">
             {paper.title}
           </span>
           <span className="relative mt-3 line-clamp-3 text-[13px] leading-[1.65] text-neutral-600">
@@ -92,7 +96,7 @@ function PaperTile({ paper, duplicate = false }: { paper: Paper; duplicate?: boo
 
           <span className="relative mt-auto flex items-center justify-between gap-3 border-t border-neutral-200 pt-4 text-[11px] text-neutral-500">
             <span className="min-w-0 truncate">{paper.authors.slice(0, 2).join(', ')}{paper.authors.length > 2 ? ` +${paper.authors.length - 2}` : ''}</span>
-            <span className="shrink-0 font-semibold text-neutral-800">Open paper <span aria-hidden="true">↗</span></span>
+            <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-neutral-800 transition-transform duration-300 group-hover:translate-x-0.5">Open paper <span aria-hidden="true">↗</span></span>
           </span>
     </a>
   );
@@ -101,6 +105,7 @@ function PaperTile({ paper, duplicate = false }: { paper: Paper; duplicate?: boo
 export function PaperCarousel() {
   const [authReady, setAuthReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -133,21 +138,40 @@ export function PaperCarousel() {
     : Array.from({ length: Math.ceil(6 / papers.length) }, () => papers).flat().slice(0, 6);
 
   return (
-    <section aria-labelledby="latest-papers-heading" className="overflow-hidden border-b border-neutral-200 bg-neutral-50 py-16 sm:py-20">
+    <section aria-labelledby="latest-papers-heading" className="overflow-hidden border-b border-neutral-200 bg-gradient-to-b from-neutral-50 to-white py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-6 sm:px-8">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="latest-papers-heading" className="text-3xl font-semibold tracking-[-0.055em] text-neutral-950 sm:text-4xl">Papers worth a closer look.</h2>
-            <p className="mt-2 text-sm text-neutral-600">{feedPapers?.length ? 'Recent papers from your feed.' : 'A selection of influential research papers.'}</p>
+            <p className="mt-2 text-sm text-neutral-600">
+              {feedPapers?.length ? 'Recent papers from your feed.' : 'A selection of influential research papers.'}
+              <span className="text-neutral-400"> · arXiv &amp; Hugging Face</span>
+            </p>
           </div>
-          <Link href="/feed" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-neutral-800 transition hover:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2">
-            View feed <span aria-hidden="true">↗</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPaused((value) => !value)}
+              aria-pressed={paused}
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-800 transition hover:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500"
+            >
+              <span aria-hidden="true" className="font-mono text-[11px]">{paused ? '▶' : '❚❚'}</span>
+              {paused ? 'Resume' : 'Pause'}
+            </button>
+            <Link href="/feed" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-neutral-950 px-4 text-sm font-medium text-white transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2">
+              View feed <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
         </div>
       </div>
 
       <div className="paper-marquee-viewport relative w-full overflow-hidden py-5" role="region" aria-label="Featured research papers">
-        <div className="paper-marquee-track flex w-max items-center">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-white to-transparent sm:w-28" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-white to-transparent sm:w-28" />
+        <div
+          className="paper-marquee-track flex w-max items-center"
+          style={paused ? { animationPlayState: 'paused' } : undefined}
+        >
           {[0, 1].map((copy) => (
             <div key={copy} className="flex shrink-0 gap-5 pr-5" aria-hidden={copy === 1 || undefined}>
               {loopPapers.map((paper, index) => (

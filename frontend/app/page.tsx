@@ -174,14 +174,9 @@ export default function Home() {
       <section id="how-it-works" className="bg-white px-6 py-20 sm:px-10 sm:py-28 lg:px-16" aria-labelledby="loop-heading">
         <div className="mx-auto max-w-7xl">
           <header className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
-                How it works
-              </p>
-              <h2 id="loop-heading" className="mt-3 max-w-2xl text-balance text-4xl font-semibold leading-[1.02] tracking-[-0.065em] text-neutral-950 sm:text-5xl">
-                From a paper to a tested result.
-              </h2>
-            </div>
+            <h2 id="loop-heading" className="max-w-2xl text-balance text-4xl font-semibold leading-[1.02] tracking-[-0.065em] text-neutral-950 sm:text-5xl">
+              From a paper to a tested result.
+            </h2>
             <p className="max-w-md pb-1 text-base leading-7 text-neutral-600">
               The feed finds candidates. A saved question turns one of them into a
               decision your team can inspect, revise, and repeat.
@@ -190,15 +185,13 @@ export default function Home() {
 
           <ol className="mt-12 grid gap-px overflow-hidden border border-neutral-950 bg-neutral-950 sm:grid-cols-2 lg:grid-cols-4">
             {([
-              ['01', 'Discover & attach', 'Search arXiv and Hugging Face, add papers to a project — even ones found only in live search — and watch topics, authors, and official benchmarks for changes.'],
-              ['02', 'Pin exact evidence', 'Open any value at its source sentence, page, or table cell. “Abstract only”, “not reported”, and “extraction failed” stay labelled instead of being filled in.'],
-              ['03', 'Freeze the smallest useful test', 'Published setup beside your local proxy test, substitutions declared up front, and the success rule locked before any result exists.'],
-              ['04', 'Measure, then decide', 'Import local measurements for a scored pass, fail, or inconclusive — then record adopt, defer, or reject with your reason. New evidence reopens review; it never rewrites the decision.'],
-            ] as const).map(([number, title, body]) => (
-              <li key={number} className="group bg-white p-6 transition-colors duration-300 hover:bg-neutral-950 focus-within:bg-neutral-950 sm:p-8">
-                <span className="block font-mono text-5xl font-semibold tracking-[-0.06em] text-neutral-200 transition-colors duration-300 group-hover:text-white/25 group-focus-within:text-white/25 sm:text-6xl">
-                  {number}
-                </span>
+              ['Discover & attach', 'Search arXiv and Hugging Face, add papers to a project — even ones found only in live search — and watch topics, authors, and official benchmarks for changes.'],
+              ['Pin exact evidence', 'Open any value at its source sentence, page, or table cell. “Abstract only”, “not reported”, and “extraction failed” stay labelled instead of being filled in.'],
+              ['Freeze the smallest useful test', 'Published setup beside your local proxy test, substitutions declared up front, and the success rule locked before any result exists.'],
+              ['Measure, then decide', 'Import local measurements for a scored pass, fail, or inconclusive — then record adopt, defer, or reject with your reason. New evidence reopens review; it never rewrites the decision.'],
+            ] as const).map(([title, body]) => (
+              <li key={title} className="group bg-white p-6 transition-colors duration-300 hover:bg-neutral-950 focus-within:bg-neutral-950 sm:p-8">
+                <span aria-hidden="true" className="block h-2.5 w-2.5 rotate-45 bg-neutral-950 transition-colors duration-300 group-hover:bg-white group-focus-within:bg-white" />
                 <h3 className="mt-5 text-lg font-semibold tracking-[-0.03em] text-neutral-950 transition-colors duration-300 group-hover:text-white group-focus-within:text-white">{title}</h3>
                 <p className="mt-2 text-sm leading-6 text-neutral-600 transition-colors duration-300 group-hover:text-white/65 group-focus-within:text-white/65">{body}</p>
               </li>
@@ -217,6 +210,87 @@ export default function Home() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="artifacts-heading" className="border-t border-neutral-200 bg-[#f2f2f0] px-6 py-20 sm:px-10 sm:py-28 lg:px-16">
+        <h2 id="artifacts-heading" className="sr-only">
+          What Zenith produces: a frozen plan, a scored measurement, and a recorded decision
+        </h2>
+        <div className="mx-auto max-w-7xl">
+          <div className="relative grid gap-6 lg:grid-cols-3">
+            <span aria-hidden="true" className="absolute left-1/3 top-10 z-10 hidden -translate-x-1/2 font-mono text-xl text-neutral-400 lg:block">→</span>
+            <span aria-hidden="true" className="absolute left-2/3 top-10 z-10 hidden -translate-x-1/2 font-mono text-xl text-neutral-400 lg:block">→</span>
+
+            <article className="border-2 border-neutral-950 bg-white p-6 shadow-[10px_10px_0_0_#171717] transition-transform duration-300 hover:-translate-y-1 lg:mt-12">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500">Frozen plan · plan-v1</span>
+                <span className="rounded-full bg-neutral-950 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">Frozen</span>
+              </div>
+              <p className="mt-5 text-sm leading-6 text-neutral-800">
+                “The dense retriever reaches Recall@10 of 0.72 against 0.68 for BM25.”
+              </p>
+              <dl className="mt-5 space-y-2 border-t border-neutral-200 pt-4 font-mono text-[12px] text-neutral-700">
+                <div className="flex justify-between"><dt>min_absolute_gain</dt><dd className="font-semibold text-neutral-950">≥ +0.02</dd></div>
+                <div className="flex justify-between"><dt>peak_ram_gb</dt><dd className="font-semibold text-neutral-950">&lt; 12 GB</dd></div>
+                <div className="flex justify-between"><dt>mode</dt><dd className="font-semibold text-neutral-950">proxy</dd></div>
+              </dl>
+              <p className="mt-5 border-t border-neutral-200 pt-4 text-[12px] leading-5 text-neutral-500">
+                Unknowns kept visible: published split conditions, local dataset revision, peak RAM in the paper.
+              </p>
+            </article>
+
+            <article className="bg-neutral-950 p-6 text-white shadow-[0_32px_70px_rgba(0,0,0,0.35)] transition-transform duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white/50">Local import · proxy trial</span>
+                <span className="rounded-full border border-red-400/40 bg-red-500/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-red-300">Fail</span>
+              </div>
+              <dl className="mt-5 space-y-2 font-mono text-[12px] text-white/75">
+                <div className="flex justify-between"><dt>candidate</dt><dd className="font-semibold text-white">0.70</dd></div>
+                <div className="flex justify-between"><dt>baseline</dt><dd className="font-semibold text-white">0.69</dd></div>
+                <div className="flex justify-between"><dt>peak RAM</dt><dd className="font-semibold text-white">9 GB</dd></div>
+              </dl>
+              <div className="mt-6">
+                <div className="flex justify-between font-mono text-[11px] text-white/50">
+                  <span>mean gain +0.01</span>
+                  <span>threshold +0.02</span>
+                </div>
+                <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-white/15">
+                  <div className="h-full w-1/2 rounded-full bg-red-400" />
+                  <span aria-hidden="true" className="absolute right-0 top-0 h-full w-0.5 bg-white" />
+                </div>
+              </div>
+              <ul className="mt-5 space-y-1.5 border-t border-white/15 pt-4 font-mono text-[12px]">
+                <li className="flex justify-between"><span className="text-white/60">min_absolute_gain</span><span className="font-semibold text-red-300">missed</span></li>
+                <li className="flex justify-between"><span className="text-white/60">peak_ram_gb</span><span className="font-semibold text-emerald-300">within limit</span></li>
+              </ul>
+              <p className="mt-5 text-[12px] leading-5 text-white/50">
+                Scored deterministically. A single trial claims no significance.
+              </p>
+            </article>
+
+            <article className="border border-neutral-300 bg-white p-6 transition-transform duration-300 hover:-translate-y-1 lg:mt-12">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500">Decision · recorded</span>
+                <span className="rounded-full border border-neutral-950 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-950">Append-only</span>
+              </div>
+              <p className="mt-5 text-2xl font-semibold leading-tight tracking-[-0.03em] text-neutral-950">
+                Keep BM25 — for now.
+              </p>
+              <blockquote className="mt-3 border-l-2 border-neutral-950 pl-4 text-sm leading-6 text-neutral-700">
+                “The local gain misses the frozen threshold. Revisit when a stronger
+                dense model fits the same laptop.”
+              </blockquote>
+              <p className="mt-5 border-t border-neutral-200 pt-4 font-mono text-[11px] leading-5 text-neutral-500">
+                saved by you · linked to plan-v1 + import<br />
+                new evidence can reopen review — it cannot rewrite this
+              </p>
+            </article>
+          </div>
+
+          <p className="mt-10 text-center font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+            Every step exportable — Markdown decision report + JSON manifest
+          </p>
         </div>
       </section>
 
@@ -292,25 +366,31 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="relative overflow-hidden border-t border-neutral-200 bg-neutral-50 px-6 py-20 text-center sm:px-10 sm:py-24">
-        <div aria-hidden="true" className="halftone pointer-events-none absolute inset-0 text-neutral-950" />
-        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-neutral-950/10" />
-        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[18rem] w-[18rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-neutral-950/10" />
-        <div className="relative">
-        <h2 className="mx-auto max-w-2xl text-balance text-3xl font-semibold tracking-[-0.055em] text-neutral-950 sm:text-4xl">
-          Start with the question you cannot stop thinking about.
-        </h2>
-        <p className="mx-auto mt-4 max-w-lg text-base leading-7 text-neutral-600">
-          Save it to a project, pin the evidence, freeze a small test — then let your own measurements decide.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/feed" className="inline-flex min-h-12 items-center justify-center rounded-full bg-neutral-950 px-6 text-sm font-medium text-white transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2">
-            Browse research <span className="ml-2" aria-hidden="true">↗</span>
-          </Link>
-          <Link href="/projects" className="inline-flex min-h-12 items-center justify-center rounded-full border border-neutral-300 bg-white px-6 text-sm font-medium text-neutral-950 transition hover:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2">
-            Load the synthetic demo
-          </Link>
-        </div>
+      <section className="relative overflow-hidden bg-neutral-950 px-6 py-24 text-center text-white sm:px-10 sm:py-32" aria-labelledby="cta-heading">
+        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[30rem] w-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/10 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[22rem] w-[22rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10" />
+        <div className="relative mx-auto max-w-3xl">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45">
+            Free to explore · No fabricated citations
+          </p>
+          <h2 id="cta-heading" className="mx-auto mt-5 max-w-2xl text-balance text-4xl font-semibold leading-[1.04] tracking-[-0.06em] text-white sm:text-5xl lg:text-6xl">
+            Start with the question you cannot stop thinking about.
+          </h2>
+          <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-white/65 sm:text-lg sm:leading-8">
+            Save it to a project, pin the evidence, freeze a small test — then let your own measurements decide.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/feed" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-neutral-950 shadow-[0_18px_40px_rgba(255,255,255,0.18)] transition hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950">
+              Browse research <span aria-hidden="true">↗</span>
+            </Link>
+            <Link href="/projects" className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/[0.06] px-7 text-sm font-semibold text-white backdrop-blur-sm transition hover:border-white/60 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950">
+              Load the synthetic demo
+            </Link>
+          </div>
+          <p className="mt-9 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-white/40">
+            Immutable plans · Duplicate imports rejected · Decisions never rewritten
+          </p>
         </div>
       </section>
     </main>
