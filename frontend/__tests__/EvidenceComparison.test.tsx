@@ -158,7 +158,7 @@ describe('EvidenceDrawer', () => {
   });
 
   it('submits a correction with value and unit', async () => {
-    const onReviewed = renderDrawer(true);
+    renderDrawer(true);
     await screen.findByText(/reaches Recall@10 of 0.72 against 0.68/);
     fireEvent.change(screen.getByLabelText(/^Corrected value/), { target: { value: '0.71' } });
     fireEvent.change(screen.getByLabelText(/^Corrected unit/), { target: { value: 'fraction' } });

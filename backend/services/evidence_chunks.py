@@ -65,7 +65,9 @@ async def _find_version(
     return _row(response)
 
 
-async def build_paper_version(supabase: Any, paper: dict[str, Any]) -> dict[str, Any] | None:
+async def build_paper_version(
+    supabase: Any, paper: dict[str, Any], *, source_type: str = "abstract"
+) -> dict[str, Any] | None:
     """Create (or reuse) the abstract version + sentence chunks for a paper."""
     paper_id = str(paper.get("id") or "")
     abstract = paper.get("abstract")
@@ -82,7 +84,7 @@ async def build_paper_version(supabase: Any, paper: dict[str, Any]) -> dict[str,
     spans = sentence_spans(abstract)
     version_payload = {
         "paper_id": paper_id,
-        "source_type": "abstract",
+        "source_type": source_type,
         "source_revision": revision,
         "content_hash": digest,
         "extraction_version": ABSTRACT_EXTRACTION_VERSION,

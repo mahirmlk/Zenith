@@ -201,13 +201,15 @@ async def _execute_run(run_id: str) -> bool:
             else:
                 plan_metadata = None
 
-            if state.task == "question_investigation" or (
-                isinstance(state.input_snapshot, dict)
-                and state.input_snapshot.get("task") == "question_investigation"
-            ):
+            snapshot_obj = getattr(state, "input_snapshot", None)
+            is_question_run = getattr(state, "task", "search") == "question_investigation" or (
+                isinstance(snapshot_obj, dict)
+                and snapshot_obj.get("task") == "question_investigation"
+            )
+            if is_question_run:
                 from services.question_investigation import run_question_run
 
-                snapshot = state.input_snapshot if isinstance(state.input_snapshot, dict) else {}
+                snapshot = snapshot_obj if isinstance(snapshot_obj, dict) else {}
                 await run_question_run(
                     run_id,
                     state.user_id or "anonymous",

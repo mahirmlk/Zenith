@@ -445,8 +445,50 @@ export interface QuestionDetail {
   claims: QuestionClaimSummary[];
   latest_investigation_run: LatestInvestigationRun | null;
   evidence: unknown[];
-  decisions: unknown[];
+  decisions: DecisionRecord[];
   open_gaps: string[];
+}
+
+export interface DecisionRecord {
+  id: string;
+  question_id: string;
+  plan_id: string | null;
+  result_id: string | null;
+  verdict: 'adopt' | 'defer' | 'reject' | 'inconclusive';
+  reason: string;
+  author_id: string;
+  created_at: string;
+}
+
+export interface ExperimentPlan {
+  id: string;
+  question_id: string;
+  claim_id: string | null;
+  revision_no: number;
+  plan_revision: string;
+  frozen_snapshot: Record<string, unknown>;
+  mode: 'exact' | 'proxy';
+  criteria: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ImportedResult {
+  id: string;
+  plan_id: string;
+  import_hash: string;
+  mode: string;
+  evaluation: {
+    outcome: 'pass' | 'fail' | 'inconclusive';
+    mode: string;
+    mean_gain: number | null;
+    gains: number[];
+    std_gain: number | null;
+    trial_count: number;
+    criteria: { criterion: string; passed: boolean | null; detail: string }[];
+    missing: string[];
+    notes: string[];
+  };
+  created_at: string;
 }
 
 export interface QuestionClaimSummary {
@@ -612,6 +654,72 @@ export async function fetchRunStatus(runId: string): Promise<{ run_id: string; s
 
 export async function fetchClaimEvidence(claimId: string): Promise<ClaimEvidence> {
   return apiJson<ClaimEvidence>(`/api/claims/${encodeURIComponent(claimId)}/evidence`);
+}
+
+export async function fetchPlans(questionId: string): Promise<ExperimentPlan[]> {
+  return apiJson<ExperimentPlan[]>(`/api/questions/${encodeURIComponent(questionId)}/plans`);
+}
+
+export async function createPlan(
+  questionId: string,
+  input: {
+    claim_id: string;
+    mode: 'exact' | 'proxy';
+    criteria: { min_absolute_gain: number; peak_ram_gb_exclusive_max?: number | null };
+    dataset_revision?: string | null;
+    deviations?: string[];
+  },
+): Promise<ExperimentPlan> {
+  return apiJson<ExperimentPlan>(`/api/questions/${encodeURIComponent(questionId)}/plans`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function importPlanResult(
+  planId: string,
+  payload: Record<string, unknown>,
+): Promise<ImportedResult> {
+  return apiJson<ImportedResult>(`/api/plans/${encodeURIComponent(planId)}/results`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function createDecision(
+  questionId: string,
+  input: {
+    verdict: DecisionRecord['verdict'];
+    reason: string;
+    plan_id?: string | null;
+    result_id?: string | null;
+  },
+): Promise<DecisionRecord> {
+  return apiJson<DecisionRecord>(`/api/questions/${encodeURIComponent(questionId)}/decisions`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function loadDemo(
+  projectId: string,
+): Promise<{ question_id: string; plan_id: string; result_id: string | null; outcome: string | null; mean_gain: number | null; synthetic: boolean }> {
+  return apiJson(`/api/projects/${encodeURIComponent(projectId)}/demo`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function downloadPlanExport(planId: string, format: 'json' | 'md'): Promise<Blob> {
+  const res = await fetch(
+    `${API_BASE}/api/plans/${encodeURIComponent(planId)}/export?format=${format}`,
+    { headers: await getHeaders() },
+  );
+  if (!res.ok) {
+    handleAuthRedirect(res);
+    throw new ApiError(await parseError(res), res.status);
+  }
+  return res.blob();
 }
 
 export async function reviewClaim(
