@@ -46,7 +46,7 @@ See [docs/STATUS.md](docs/STATUS.md) for tests, limitations, and exact release g
 - [ ] Run CI on the exact release commit: backend lint/typecheck/tests/evals, frontend lint/typecheck/tests/build, and Docker Compose image build.
 - [ ] Resolve all critical/high security findings and complete the security test plan, dependency/license review, and current-link/reference audit.
 - [ ] Obtain human review of scientific quality thresholds, the threat model, operational runbooks, and known residual risks.
-- [ ] Update [docs/STATUS.md](docs/STATUS.md), [CHANGELOG.md](CHANGELOG.md), and [update.md](update.md) with verified evidence. Deploy only after every required gate passes and rollback ownership is assigned.
+- [ ] Update [docs/STATUS.md](docs/STATUS.md), [CHANGELOG.md](CHANGELOG.md), and [docs/experiment-workspace.md](docs/experiment-workspace.md) with verified evidence. Deploy only after every required gate passes and rollback ownership is assigned.
 
 ## Architecture boundary
 

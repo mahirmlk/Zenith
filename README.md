@@ -416,7 +416,7 @@ The local code and passing checks do not establish production readiness. Project
 | Secure paper-code execution and broader integrations | Not implemented; arbitrary code execution remains disabled |
 | Staging release gates and production deployment | Blocked on live infrastructure and remote CI evidence |
 
-Live status matrix: [docs/STATUS.md](docs/STATUS.md). Full plan: [update.md](update.md).
+Live status matrix: [docs/STATUS.md](docs/STATUS.md). Full plan: [docs/experiment-workspace.md](docs/experiment-workspace.md).
 
 ## Documentation map
 
