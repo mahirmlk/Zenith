@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { Route } from 'next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchNotifications, markNotificationRead, markNotificationsRead, type AppNotification } from '@/lib/monitoring-api';
+import { fetchNotifications, fetchWatchMatches, dismissWatchMatch, reopenWatchMatch, markNotificationRead, markNotificationsRead, type AppNotification, type WatchMatch } from '@/lib/monitoring-api';
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -31,6 +31,15 @@ export default function NotificationsPage() {
     mutationFn: markNotificationRead,
     onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }),
   });
+  const watchMatches = useQuery({ queryKey: ['watch-matches'], queryFn: fetchWatchMatches });
+  const dismissMatch = useMutation({
+    mutationFn: dismissWatchMatch,
+    onSuccess: () => client.invalidateQueries({ queryKey: ['watch-matches'] }),
+  });
+  const reopenMatch = useMutation({
+    mutationFn: reopenWatchMatch,
+    onSuccess: () => client.invalidateQueries({ queryKey: ['watch-matches'] }),
+  });
   const unreadCount = (notifications.data ?? []).filter((item) => !item.read_at).length;
   const error = notifications.error instanceof Error ? notifications.error.message : null;
 
@@ -50,6 +59,43 @@ export default function NotificationsPage() {
             className="rounded-xl border border-zenith-border px-4 py-2.5 text-xs font-semibold text-ink-900 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
           >{markAllRead.isPending ? 'Marking read…' : 'Mark all as read'}</button>
         </header>
+
+        {(watchMatches.data?.length ?? 0) > 0 && (
+          <section aria-labelledby="watch-review-heading" className="mb-8">
+            <h2 id="watch-review-heading" className="text-lg font-semibold text-ink-900">Needs review</h2>
+            <p className="mt-1 text-sm text-zenith-muted">
+              Changes that may affect a saved decision. Reviewing them never rewrites the decision itself.
+            </p>
+            <ul className="mt-3 space-y-3">
+              {(watchMatches.data ?? []).map((match: WatchMatch) => (
+                <li key={match.id} className="surface-card p-4">
+                  <article>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <h3 className="font-medium text-ink-900">
+                        {match.kind === 'new_version' ? 'New version' : match.kind === 'comparable_study' ? 'New comparable study' : 'New paper'}
+                        {match.paper_title ? `: ${match.paper_title}` : ''}
+                      </h3>
+                      <time className="text-xs text-zenith-muted" dateTime={match.created_at}>{formatDate(match.created_at)}</time>
+                    </div>
+                    <p className="mt-1 text-xs leading-5 text-zenith-muted">
+                      Revision {match.paper_revision} · {match.status}
+                      {match.question_decision ? <> · Affects: “{match.question_decision}” ({match.question_status})</> : ''}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                      <Link href={`/paper/${encodeURIComponent(match.paper_id)}`} className="text-xs font-semibold text-ink-900 underline underline-offset-4">Open paper</Link>
+                      {match.project_id && <Link href={`/projects/${encodeURIComponent(match.project_id)}` as Route} className="text-xs font-semibold text-ink-900 underline underline-offset-4">Open project &amp; decision</Link>}
+                      {match.status !== 'dismissed' ? (
+                        <button type="button" onClick={() => dismissMatch.mutate(match.id)} disabled={dismissMatch.isPending} className="text-xs font-semibold text-ink-900 underline underline-offset-4 disabled:opacity-50">Dismiss</button>
+                      ) : (
+                        <button type="button" onClick={() => reopenMatch.mutate(match.id)} disabled={reopenMatch.isPending} className="text-xs font-semibold text-ink-900 underline underline-offset-4 disabled:opacity-50">Reopen for review</button>
+                      )}
+                    </div>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {notifications.isLoading && <p role="status" className="py-6 text-sm text-zenith-muted">Loading notifications…</p>}
         {error && <p role="alert" className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700">Could not load notifications: {error}</p>}

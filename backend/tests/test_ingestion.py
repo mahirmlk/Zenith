@@ -1,4 +1,5 @@
 """Offline tests for watchlist notification delivery."""
+import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -45,6 +46,15 @@ class FakeQuery:
 
     def in_(self, key, values):
         self.filters[f"in:{key}"] = set(values)
+        return self
+
+    def order(self, key, desc=False):
+        self.order_key = key
+        self.order_desc = desc
+        return self
+
+    def limit(self, count):
+        self.limit_value = count
         return self
 
     def update(self, payload):
@@ -101,13 +111,59 @@ class FakeQuery:
                 "ignore_duplicates": True,
             }
             for row in self.payload:
+                row = dict(row)
                 key = (row["user_id"], row["watchlist_id"], row["paper_id"])
                 if not any(
                     (old["user_id"], old["watchlist_id"], old["paper_id"]) == key
                     for old in self.db.notifications
                 ):
+                    self.db._notif_seq += 1
+                    row.setdefault("id", f"notif-{self.db._notif_seq}")
                     self.db.notifications.append(row)
             return SimpleNamespace(data=[])
+        if self.table == "notifications" and self.action == "select":
+            rows = self.db.notifications
+            for key, value in self.filters.items():
+                if key.startswith("in:"):
+                    column = key.split(":", 1)[1]
+                    rows = [row for row in rows if row.get(column) in value]
+                else:
+                    rows = [row for row in rows if row.get(key) == value]
+            return SimpleNamespace(data=rows)
+        if self.table == "research_questions" and self.action == "select":
+            rows = [
+                row for row in self.db.research_questions
+                if all(row.get(key) == value for key, value in self.filters.items() if not key.startswith("in:"))
+            ]
+            if getattr(self, "order_key", None):
+                rows.sort(key=lambda r: str(r.get(self.order_key) or ""), reverse=self.order_desc)
+            if getattr(self, "limit_value", None):
+                rows = rows[: self.limit_value]
+            return SimpleNamespace(data=rows)
+        if self.table == "watch_matches" and self.action == "upsert":
+            assert self.upsert_options == {
+                "on_conflict": "watchlist_id,change_id",
+                "ignore_duplicates": True,
+            }
+            for row in self.payload:
+                row = dict(row)
+                key = (row["watchlist_id"], row["change_id"])
+                if not any(
+                    (old["watchlist_id"], old["change_id"]) == key
+                    for old in self.db.watch_matches
+                ):
+                    row.setdefault("id", str(uuid.uuid4()))
+                    row.setdefault("notification_id", None)
+                    row.setdefault("status", "pending")
+                    self.db.watch_matches.append(row)
+            return SimpleNamespace(data=[])
+        if self.table == "watch_matches" and self.action == "update":
+            updated = []
+            for row in self.db.watch_matches:
+                if all(row.get(key) == value for key, value in self.filters.items()):
+                    row.update(self.payload)
+                    updated.append(row)
+            return SimpleNamespace(data=updated)
         if self.table == "papers" and self.action == "upsert":
             assert self.upsert_options == {"on_conflict": "id", "ignore_duplicates": True}
             self.db.provider_papers.extend(self.payload)
@@ -119,6 +175,9 @@ class FakeSupabase:
     def __init__(self, watchlists, *, fail_cursor_update=False):
         self.watchlists = watchlists
         self.notifications = []
+        self.watch_matches = []
+        self.research_questions = []
+        self._notif_seq = 0
         self.provider_papers = []
         self.paper_rows = []
         self.projects = []
