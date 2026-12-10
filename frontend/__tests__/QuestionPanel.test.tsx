@@ -55,6 +55,8 @@ describe('QuestionPanel', () => {
         updated_at: '2026-01-01T00:00:00Z',
       },
       project_source_count: 2,
+      claims: [],
+      latest_investigation_run: null,
       evidence: [],
       decisions: [],
       open_gaps: [],

@@ -9,12 +9,13 @@ honestly empty.
 """
 from datetime import datetime
 from typing import Any, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from dependencies import get_current_user
+from services.run_store import run_store
 from services.supabase_client import get_supabase
 
 router = APIRouter(prefix="/api", tags=["research questions"])
@@ -91,10 +92,34 @@ class ResearchQuestionResponse(BaseModel):
     updated_at: datetime
 
 
+class ClaimSummary(BaseModel):
+    id: UUID
+    claim_text: str
+    value_numeric: float | None = None
+    unit: str | None = None
+    condition: dict[str, Any] = Field(default_factory=dict)
+    provenance: str = "extractive"
+    status: str = "supported"
+    paper_id: str | None = None
+    chunk_id: str | None = None
+    created_at: datetime
+
+
+class LatestInvestigationRun(BaseModel):
+    run_id: str
+    status: str
+    stop_reason: str | None = None
+    gaps: list[str] = Field(default_factory=list)
+    result: dict[str, Any] | None = None
+
+
 class QuestionDetailResponse(BaseModel):
     question: ResearchQuestionResponse
     project_source_count: int = 0
-    # Populated by the evidence-comparison and experiment-decisions phases.
+    # Claims persisted by investigations (replaces the Phase-2 placeholder).
+    claims: list[ClaimSummary] = Field(default_factory=list)
+    latest_investigation_run: LatestInvestigationRun | None = None
+    # Populated by the experiment-decisions phase.
     evidence: list[dict[str, Any]] = Field(default_factory=list)
     decisions: list[dict[str, Any]] = Field(default_factory=list)
     open_gaps: list[str] = Field(default_factory=list)
@@ -196,7 +221,7 @@ async def get_question(
     user: dict[str, Any] = Depends(get_current_user),
     supabase: Any = Depends(get_supabase),
 ) -> Any:
-    """Return a question with its current evidence, decisions and open gaps."""
+    """Return a question with its claims, latest investigation, and gaps."""
     from routers.projects import _owned_project
 
     row = await _load_question(supabase, question_id)
@@ -207,9 +232,118 @@ async def get_question(
         .eq("project_id", str(row["project_id"]))
         .execute()
     )
+
+    claims_response = await (
+        supabase.table("claims")
+        .select("*")
+        .eq("question_id", str(question_id))
+        .order("created_at", desc=True)
+        .limit(50)
+        .execute()
+    )
+    claim_rows = _rows(claims_response)
+    paper_by_claim: dict[str, str | None] = {}
+    chunk_by_claim: dict[str, str | None] = {}
+    if claim_rows:
+        claim_ids = [str(c["id"]) for c in claim_rows if c.get("id")]
+        evidence_response = await (
+            supabase.table("claim_evidence")
+            .select("claim_id,chunk_id,paper_version_id")
+            .in_("claim_id", claim_ids)
+            .execute()
+        )
+        first_evidence: dict[str, dict[str, Any]] = {}
+        for item in _rows(evidence_response):
+            first_evidence.setdefault(str(item.get("claim_id")), item)
+        version_ids = [
+            str(e["paper_version_id"])
+            for e in first_evidence.values()
+            if e.get("paper_version_id")
+        ]
+        paper_by_version: dict[str, str] = {}
+        if version_ids:
+            versions_response = await (
+                supabase.table("paper_versions")
+                .select("id,paper_id")
+                .in_("id", version_ids)
+                .execute()
+            )
+            paper_by_version = {
+                str(v["id"]): str(v["paper_id"])
+                for v in _rows(versions_response)
+                if v.get("id") and v.get("paper_id")
+            }
+        for claim_id, evidence in first_evidence.items():
+            chunk_by_claim[claim_id] = (
+                str(evidence["chunk_id"]) if evidence.get("chunk_id") else None
+            )
+            version_id = evidence.get("paper_version_id")
+            paper_by_claim[claim_id] = (
+                paper_by_version.get(str(version_id)) if version_id else None
+            )
+
+    claims: list[ClaimSummary] = []
+    for c in claim_rows:
+        if not c.get("id"):
+            continue
+        raw_condition = c.get("condition")
+        condition: dict[str, Any] = raw_condition if isinstance(raw_condition, dict) else {}
+        claims.append(
+            ClaimSummary(
+                id=UUID(str(c["id"])),
+                claim_text=str(c.get("claim_text") or ""),
+                value_numeric=float(c["value_numeric"]) if c.get("value_numeric") is not None else None,
+                unit=c.get("unit"),
+                condition=condition,
+                provenance=str(c.get("provenance") or "extractive"),
+                status=str(c.get("status") or "supported"),
+                paper_id=paper_by_claim.get(str(c.get("id"))),
+                chunk_id=chunk_by_claim.get(str(c.get("id"))),
+                created_at=c["created_at"],
+            )
+        )
+
+    latest_run: LatestInvestigationRun | None = None
+    runs_response = await (
+        supabase.table("research_runs")
+        .select("id,status,task,input_snapshot,results,terminal_reason,created_at")
+        .eq("task", "question_investigation")
+        .order("created_at", desc=True)
+        .limit(20)
+        .execute()
+    )
+    for run_row in _rows(runs_response):
+        snapshot = run_row.get("input_snapshot")
+        if not isinstance(snapshot, dict) or str(snapshot.get("question_id")) != str(question_id):
+            continue
+        raw_result = run_row.get("results")
+        result_payload: dict[str, Any] | None = None
+        if isinstance(raw_result, list) and raw_result and isinstance(raw_result[0], dict):
+            result_payload = raw_result[0]
+        latest_run = LatestInvestigationRun(
+            run_id=str(run_row["id"]),
+            status=str(run_row.get("status") or "pending"),
+            stop_reason=(
+                str(result_payload.get("stop_reason"))
+                if result_payload and result_payload.get("stop_reason")
+                else None
+            ),
+            gaps=(
+                [str(g) for g in result_payload.get("gaps") or []]
+                if result_payload
+                else []
+            ),
+            result=result_payload,
+        )
+        break
+
     return QuestionDetailResponse(
         question=ResearchQuestionResponse.model_validate(row),
         project_source_count=len(_rows(sources)),
+        claims=claims,
+        latest_investigation_run=latest_run,
+        evidence=[c.model_dump(mode="json") for c in claims],
+        open_gaps=latest_run.gaps if latest_run else [],
     )
 
 
@@ -244,3 +378,59 @@ async def update_question(
     if updated is None:
         raise HTTPException(status_code=500, detail="Internal error")
     return ResearchQuestionResponse.model_validate(updated)
+
+
+class QuestionRunResponse(BaseModel):
+    run_id: str
+    status: str
+
+
+@router.post("/questions/{question_id}/runs", response_model=QuestionRunResponse, status_code=202)
+async def create_question_run(
+    question_id: UUID,
+    request: Request,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    user: dict[str, Any] = Depends(get_current_user),
+    supabase: Any = Depends(get_supabase),
+) -> Any:
+    """Queue a bounded investigation of this question's project sources."""
+    del request  # SlowAPI rate-limit binding requires the parameter.
+    from routers.projects import _writable_project
+
+    row = await _load_question(supabase, question_id)
+    await _writable_project(supabase, str(row["project_id"]), user["user_id"])
+
+    run_id = str(uuid4())
+    try:
+        state = await run_store.create(
+            run_id,
+            str(row.get("decision_text") or ""),
+            model=None,
+            user_id=user["user_id"],
+            idempotency_key=idempotency_key,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=409, detail="Idempotency key reused for a different request"
+        ) from exc
+    if state.run_id == run_id:
+        await (
+            supabase.table("research_runs")
+            .update(
+                {
+                    "task": "question_investigation",
+                    "input_snapshot": {
+                        "task": "question_investigation",
+                        "question_id": str(question_id),
+                        "project_id": str(row["project_id"]),
+                    },
+                }
+            )
+            .eq("id", state.run_id)
+            .execute()
+        )
+        if not state.started:
+            from services.job_queue import enqueue
+
+            await enqueue(state.run_id)
+    return QuestionRunResponse(run_id=state.run_id, status=state.status)

@@ -583,6 +583,12 @@ async def research_evidence_map(
             str(paper["id"]) for paper in ranked if paper.get("id")
         ))
         paper_source_ids = list(dict.fromkeys(evidence_paper_ids + ranked_paper_ids))
+        if not paper_source_ids:
+            # Abstention still reports the eligible scope that was searched
+            # (experiment-workspace §4.1), even though no evidence matched.
+            paper_source_ids = [
+                str(paper["id"]) for paper in papers if isinstance(paper, dict) and paper.get("id")
+            ][:10]
         source_ids = (pdf_source_ids + paper_source_ids)[:10]
         # Verify both source membership and exact source span before returning it.
         paper_by_id = {str(paper["id"]): paper for paper in ranked if paper.get("id")}

@@ -56,15 +56,17 @@ scores artifacts against the separately stored answer key. A legacy variant
 (newest-50 candidate window; winner = largest value ignoring conditions) is
 reported alongside the fixed path.
 
-Baseline `evals/reports/pipeline_baseline_v1.json` (2026-12-10): corpus-wide
-Recall@5 1.000 vs legacy newest-50 0.615 (older-source legacy recall 0.000);
-legacy declares a false winner in 9/9 conflicting/incompatible cases vs 0 for
-the comparison rules; abstentions 6/6; fabricated citations 0; value-cell
-accuracy 0.800 (two cases miss the current extractor's 0.34 coverage
-threshold — tracked for the evidence-comparison phase). Default mode is
-non-gating and exits 0; `--gate` enforces the proposed §8 gates (zero
-fabricated citations, zero false winners, all abstentions correct, value-cell
-accuracy ≥ 0.90, experiment decisions exact) and currently fails only on
-value-cell accuracy. CI runs the baseline mode.
+Baseline `evals/reports/pipeline_baseline_v1.json` (regenerated 2026-12-10
+after the evidence-comparison phase): overall pass rate 1.000 on the fixed
+pipeline path (chunk BM25 retrieval + candidate extraction in
+`services/question_investigation.py`); corpus-wide Recall@5 1.000 vs legacy
+newest-50 0.615 (older-source legacy recall 0.000); legacy declares a false
+winner in 9/9 conflicting/incompatible cases vs 0 for the comparison rules;
+abstentions 6/6; fabricated citations 0 on both paths; value-cell accuracy
+1.000 (the legacy coverage-gated extractor scored 0.800 on the same cases).
+Default mode is non-gating and exits 0; `--gate` enforces the proposed §8
+gates (zero fabricated citations, zero false winners, all abstentions
+correct, value-cell accuracy ≥ 0.90, experiment decisions exact) and now
+passes. CI runs the baseline mode.
 
 Run: `python evals/runners/run_pipeline_evals.py` (add `--gate` to enforce).

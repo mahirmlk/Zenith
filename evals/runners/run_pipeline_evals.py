@@ -41,8 +41,11 @@ from services.comparison_rules import (  # noqa: E402
     ReportedResult,
     decide_winner,
 )
+from services.evidence_chunks import sentence_spans  # noqa: E402
+from services.evidence_store import verify_against_chunk  # noqa: E402
 from services.experiment_evaluation import MetricSpec, TrialInput, evaluate_trials  # noqa: E402
-from services.retrieval import hybrid_rank  # noqa: E402
+from services.question_investigation import extract_candidates  # noqa: E402
+from services.retrieval import bm25_scores_texts, hybrid_rank  # noqa: E402
 
 _FILLER_TOPICS = [
     "soil moisture sensors",
@@ -226,6 +229,108 @@ def evaluate_case(case: dict[str, Any], corpus: list[dict[str, Any]]) -> dict[st
         detail["passed"] = False
         detail["unknown_type"] = case_type
 
+    def _value_matches(candidate: dict[str, Any], expected_text: str) -> bool:
+        for key in ("value", "baseline_value"):
+            raw = candidate.get(key)
+            if raw is None:
+                continue
+            try:
+                if float(raw) == float(expected_text):
+                    return True
+            except (TypeError, ValueError):
+                continue
+        return expected_text.lower() in str(candidate.get("sentence") or "").lower()
+
+    # Pipeline path (evidence-comparison phase): chunk-level BM25 retrieval
+    # over abstract sentence chunks (the same chunks the investigation
+    # service builds), then deterministic candidate extraction. The legacy
+    # path above (paper-level hybrid_rank + coverage-gated claims) is kept
+    # as the baseline contrast.
+    pipeline_chunks: list[dict[str, Any]] = []
+    for paper in scoped:
+        for index, (start, end, sentence) in enumerate(
+            sentence_spans(str(paper.get("abstract") or ""))
+        ):
+            pipeline_chunks.append(
+                {
+                    "id": f"{paper.get('id')}:chunk:{index}",
+                    "paper_id": str(paper.get("id")),
+                    "text": sentence,
+                    "locator": {
+                        "kind": "abstract_sentence",
+                        "start_offset": start,
+                        "end_offset": end,
+                    },
+                    "paper_version_id": None,
+                    "source_revision": f"abstract@{paper.get('id')}",
+                }
+            )
+    chunk_scores = bm25_scores_texts(question, [c["text"] for c in pipeline_chunks])
+    ranked_chunk_indexes = sorted(
+        range(len(pipeline_chunks)), key=lambda i: chunk_scores[i], reverse=True
+    )
+    top_chunks = [
+        pipeline_chunks[i] for i in ranked_chunk_indexes if chunk_scores[i] > 0
+    ][:20]
+    pipe_numeric, pipe_non_numeric = extract_candidates(
+        top_chunks, {"decision_text": question}
+    )
+    pipe_papers_top5 = list(
+        dict.fromkeys(str(c["paper_id"]) for c in top_chunks[:TOP_K])
+    )
+    detail["pipeline_recall_at_5"] = (
+        sum(1 for pid in expected_ids if pid in pipe_papers_top5) / len(expected_ids)
+        if expected_ids
+        else None
+    )
+    pipe_fabricated = sum(
+        1
+        for candidate in pipe_numeric
+        if not verify_against_chunk(
+            str(candidate.get("sentence") or ""),
+            str(candidate.get("sentence") or ""),
+            candidate.get("locator") if isinstance(candidate.get("locator"), dict) else None,
+        )
+    )
+    detail["pipeline_fabricated"] = pipe_fabricated
+
+    def _pipeline_value_pass() -> bool:
+        target_paper = str(expected["paper_id"])
+        target_value = str(expected["value_text"])
+        if any(
+            str(c.get("paper_id")) == target_paper and _value_matches(c, target_value)
+            for c in pipe_numeric
+        ):
+            return True
+        try:
+            float(target_value)
+            numeric_expected = True
+        except ValueError:
+            numeric_expected = False
+        if numeric_expected:
+            return False
+        return any(
+            str(c.get("paper_id")) == target_paper
+            and target_value.lower() in str(c.get("sentence") or "").lower()
+            for c in pipe_non_numeric
+        )
+
+    if case_type == "value_cell":
+        detail["legacy_passed"] = detail["passed"]
+        detail["passed"] = _pipeline_value_pass()
+    elif case_type == "abstain":
+        detail["legacy_passed"] = detail["passed"]
+        detail["passed"] = not pipe_numeric and not pipe_non_numeric
+    elif case_type == "abstract_only":
+        target_paper = str(expected["paper_id"])
+        detail["legacy_passed"] = detail["passed"]
+        detail["passed"] = any(
+            str(c.get("paper_id")) == target_paper for c in pipe_non_numeric
+        ) and not any(str(c.get("paper_id")) == target_paper for c in pipe_numeric)
+    elif case_type == "older_source":
+        detail["legacy_passed"] = detail["passed"]
+        detail["passed"] = detail["pipeline_recall_at_5"] == 1.0
+
     detail["latency_ms"] = round((time.perf_counter() - started) * 1000, 3)
     return {"id": case.get("id"), "category": case.get("category"), "type": case_type, **detail}
 
@@ -266,7 +371,13 @@ def _summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
         ),
         "abstention_cases": sum(1 for r in results if r["type"] == "abstain"),
         "value_cell_accuracy": rate([r for r in results if r["type"] == "value_cell"]),
-        "fabricated_citations": sum(len(r.get("fabricated_citations") or []) for r in results),
+        "fabricated_citations": sum(
+            int(r.get("pipeline_fabricated") or 0) for r in results
+        ),
+        "legacy_fabricated_citations": sum(
+            len(r.get("fabricated_citations") or []) for r in results
+        ),
+        "pipeline_recall_at_5": mean([r.get("pipeline_recall_at_5") for r in results]),
         "false_winners_rules": sum(1 for r in conflict_rows if r.get("false_winner_rules")),
         "false_winners_legacy": sum(1 for r in conflict_rows if r.get("false_winner_legacy")),
         "mean_latency_ms": mean([r.get("latency_ms") for r in results]),

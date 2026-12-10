@@ -201,7 +201,19 @@ async def _execute_run(run_id: str) -> bool:
             else:
                 plan_metadata = None
 
-            if state.model == plan_marker or plan_metadata is not None:
+            if state.task == "question_investigation" or (
+                isinstance(state.input_snapshot, dict)
+                and state.input_snapshot.get("task") == "question_investigation"
+            ):
+                from services.question_investigation import run_question_run
+
+                snapshot = state.input_snapshot if isinstance(state.input_snapshot, dict) else {}
+                await run_question_run(
+                    run_id,
+                    state.user_id or "anonymous",
+                    str(snapshot.get("question_id") or ""),
+                )
+            elif state.model == plan_marker or plan_metadata is not None:
                 # Persisted marker and metadata determine dispatch, so a
                 # rolling flag change cannot reinterpret accepted plan work.
                 from services.research_plan_execution import run_plan_execution

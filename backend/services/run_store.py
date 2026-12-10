@@ -61,6 +61,9 @@ class RunState:
     idempotency_key: Optional[str] = None
     started: bool = False
     events: list[dict[str, Any]] = field(default_factory=list)
+    # Experiment-workspace §6: task routing + frozen input snapshot.
+    task: str = "search"
+    input_snapshot: Optional[dict[str, Any]] = None
 
 
 class RunStoreProtocol(Protocol):
@@ -663,6 +666,8 @@ class PostgresRunStore(RedisRunStore):
             idempotency_key=row.get("idempotency_key"),
             started=bool(row.get("started", False)),
             events=[],
+            task=str(row.get("task") or "search"),
+            input_snapshot=row.get("input_snapshot") if isinstance(row.get("input_snapshot"), dict) else None,
         )
 
     async def create(
